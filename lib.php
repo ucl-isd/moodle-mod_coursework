@@ -1521,3 +1521,15 @@ function mod_coursework_user_preferences(): array {
         ],
     ];
 }
+
+/**
+ * Get the method name of the advanced grading type.
+ * @param string $class
+ * @return string|null
+ */
+function get_gradingform_controller_method(string $class): string|null {
+    if (preg_match('/^gradingform_(.*?)_controller$/', $class, $matches)) {
+        return $matches[1];
+    }
+    throw new \core\exception\coding_exception('Invalid grading controller class');
+}
