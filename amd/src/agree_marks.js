@@ -77,7 +77,7 @@ export const init = async(args) => {
         const linktext = await getString('calculateavggrade', 'mod_coursework');
         cells.forEach(cell => {
             const isRanged = cell.querySelector('input.rangegrade');
-            if (isRanged) {
+            if (isRanged || args.method === 'guide') {
                 const div = document.createElement('div');
                 const link = document.createElement('a');
                 link.href = '#';
@@ -125,7 +125,7 @@ export const init = async(args) => {
                 return;
             }
 
-            const elements = row.querySelectorAll('[data-action="copy-to-agreed"]');
+            const elements = row.querySelectorAll('.hidden-criterion-score');
             const scores = [];
             elements.forEach(el => {
                 const score = el.dataset.score;
