@@ -32,8 +32,10 @@ trait autoagreement_functions {
     /**
      * Combine the markers' feedback comments into a single comment for the
      * agreed feedback.
+     * @param int|null $submissionid
+     * @return string
      */
-    public function feedback_comments(int|null $submissionid = null) {
+    public function feedback_comments(int|null $submissionid = null): string {
         global $DB;
 
         if (!$submissionid) {

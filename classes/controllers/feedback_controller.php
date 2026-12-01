@@ -156,7 +156,7 @@ class feedback_controller extends controller_base {
      * @throws \moodle_exception
      */
     public function new_feedback() {
-        global $PAGE, $USER, $DB;
+        global $PAGE, $USER;
 
         $teacherfeedback = new feedback();
         $teacherfeedback->submissionid = $this->params['submissionid'];
