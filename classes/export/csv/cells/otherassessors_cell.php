@@ -44,7 +44,7 @@ class otherassessors_cell extends cell_base {
         $gradedata = [];
         $feedbacks = feedback::find_all(['submissionid' => $submission->id]);
         foreach ($feedbacks as $feedback) {
-            if (empty($feedback->get_assessor_stage_no()) || $feedback->assessorid == $USER->id) {
+            if (empty(feedback::get_assessor_stage_no($feedback->stageidentifier)) || $feedback->assessorid == $USER->id) {
                 continue;
             }
 

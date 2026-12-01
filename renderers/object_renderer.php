@@ -86,7 +86,7 @@ class mod_coursework_object_renderer extends plugin_renderer_base {
                 $template->markername = $assessor->name();
             } else if ($feedback->is_moderation()) {
                 $template->markername = get_string('moderator', 'mod_coursework');
-            } else if ($stage = $feedback->get_assessor_stage_no()) {
+            } else if ($stage = feedback::get_assessor_stage_no($feedback->stageidentifier)) {
                 $template->markername = get_string('markerheading', 'mod_coursework', $stage);
             } else {
                 $template->markername = get_string('marker', 'mod_coursework');

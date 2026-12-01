@@ -470,7 +470,7 @@ class mod_coursework_page_renderer extends plugin_renderer_base {
                 $markerobj = new stdClass();
                 $markerobj->label = ($feedback->stageidentifier == 'final_agreed_1') ?
                     get_string('agreedmark', 'mod_coursework') :
-                    get_string('marker', 'mod_coursework') . " " . $feedback->get_assessor_stage_no();
+                    get_string('marker', 'mod_coursework') . " " . feedback::get_assessor_stage_no($feedback->stageidentifier);
                 $markerobj->fillings = $filling['criteria'] ?? [];
                 $markerobj->stage = $feedback->stageidentifier;
                 if ($files = $feedback->get_feedback_files()) {
@@ -478,7 +478,7 @@ class mod_coursework_page_renderer extends plugin_renderer_base {
                     $markerobj->feedbackfileshtml = $objrenderer->render_feedback_files(new mod_coursework_feedback_files($files));
                 }
                 $markerobj->feedbackcomment = format_text($feedback->feedbackcomment, $feedback->feedbackcommentformat);
-                $markersdata[(int)$feedback->get_assessor_stage_no()] = $markerobj;
+                $markersdata[(int)feedback::get_assessor_stage_no($feedback->stageidentifier)] = $markerobj;
             }
         }
 

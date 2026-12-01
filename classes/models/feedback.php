@@ -181,10 +181,10 @@ class feedback extends table_base {
     /**
      * @return string
      */
-    public function get_assessor_stage_no() {
+    public static function get_assessor_stage_no(string $stageidentifier) {
         $no = '';
-        if (str_starts_with($this->stageidentifier, 'assessor_')) {
-            $no = substr($this->stageidentifier, -1);
+        if (str_starts_with($stageidentifier, 'assessor_')) {
+            $no = substr($stageidentifier, -1);
         }
         return $no;
     }
@@ -596,7 +596,7 @@ class feedback extends table_base {
         } else if ($this->is_moderation()) {
             return get_string('moderatorfeedback', 'mod_coursework', $studentname);
         } else {
-            $stage = $this->get_assessor_stage_no();
+            $stage = static::get_assessor_stage_no($this->stageidentifier);
             return get_string('componentfeedback', 'mod_coursework', [
                 'stage' => $stage,
                 'student' => $studentname,

@@ -22,6 +22,8 @@
 
 namespace mod_coursework\traits;
 
+use mod_coursework\models\feedback;
+
 /**
  * Functions for the auto agreement strategies.
  * @package mod_coursework\traits
@@ -31,22 +33,27 @@ trait autoagreement_functions {
      * Combine the markers' feedback comments into a single comment for the
      * agreed feedback.
      */
-    public function feedback_comments() {
+    public function feedback_comments(int|null $submissionid = null) {
         global $DB;
 
-        $feedbacks = $DB->get_records('coursework_feedbacks', [
-            'submissionid' => $this->allocatable->get_submission($this->get_coursework())->id(),
-            'isfinalgrade' => 0,
-        ]);
+        if (!$submissionid) {
+            $submissionid = $this->allocatable->get_submission($this->get_coursework())->id();
+        }
+        $feedbacks = $DB->get_records(
+            'coursework_feedbacks',
+            [
+                'submissionid' => $submissionid,
+                'isfinalgrade' => 0,
+            ],
+            'stageidentifier ASC'
+        );
         $feedbackcomment = '';
-        $count = 1;
 
         foreach ($feedbacks as $feedback) {
             // Put all initial feedbacks together for the comment field.
-            $feedbackcomment .= get_string('markercomments', 'mod_coursework', $count);
+            $feedbackcomment .= get_string('markercomments', 'mod_coursework', feedback::get_assessor_stage_no($feedback->stageidentifier));
             $feedbackcomment .= $feedback->feedbackcomment;
             $feedbackcomment .= '<br>';
-            $count++;
         }
 
         return $feedbackcomment;
