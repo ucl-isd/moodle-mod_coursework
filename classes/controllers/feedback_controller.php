@@ -34,6 +34,7 @@ use mod_coursework\models\feedback;
 use mod_coursework\models\submission;
 use mod_coursework\render_helpers\grading_report\data\grading_report_notifier;
 use mod_coursework\stages\final_agreed;
+use mod_coursework\traits\autoagreement_functions;
 use moodle_url;
 
 defined('MOODLE_INTERNAL' || die());
@@ -51,6 +52,8 @@ require_once($CFG->dirroot . '/mod/coursework/renderer.php');
  *
  */
 class feedback_controller extends controller_base {
+    use autoagreement_functions;
+
     /**
      * @var feedback
      */
@@ -153,7 +156,7 @@ class feedback_controller extends controller_base {
      * @throws \moodle_exception
      */
     public function new_feedback() {
-        global $PAGE, $USER, $DB;
+        global $PAGE, $USER;
 
         $teacherfeedback = new feedback();
         $teacherfeedback->submissionid = $this->params['submissionid'];
@@ -201,18 +204,7 @@ class feedback_controller extends controller_base {
 
         // auto-populate Agreed Feedback with comments from initial marking
         if ($coursework && $coursework->autopopulatefeedbackcomment_enabled() && $teacherfeedback->stageidentifier == 'final_agreed_1') {
-            // get all initial stages feedbacks for this submission
-            $initialfeedbacks = $DB->get_records('coursework_feedbacks', ['submissionid' => $teacherfeedback->submissionid]);
-
-            $count = 1;
-            $feedbackcomments = [];
-            // put all initial feedbacks together for the comment field
-            foreach ($initialfeedbacks as $initialfeedback) {
-                $feedbackcomments[] = get_string('markercomments', 'mod_coursework', $count) . $initialfeedback->feedbackcomment;
-                $count++;
-            }
-
-            $teacherfeedback->feedbackcomment = ['text' => implode('<br/>', $feedbackcomments)];
+            $teacherfeedback->feedbackcomment = ['text' => $this->feedback_comments($teacherfeedback->submissionid)];
         }
 
         $submiturl = $this->get_router()->get_path('create feedback', ['feedback' => $teacherfeedback]);
