@@ -463,9 +463,3 @@ body:has(.navbar.fixed-top) .sticky-top {
         margin-left: -2.5em;
     }
 }
-
-/* Bootstrap 4 pill badges have more padding than other badges. The variable is only set by Bootstrap 5. */
-.path-mod-coursework .badge.rounded-pill {
-    padding-left: var(--bs-badge-padding-x, .6em);
-    padding-right: var(--bs-badge-padding-x, .6em);
-}
