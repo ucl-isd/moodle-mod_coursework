@@ -96,12 +96,12 @@ class average_grade implements auto_grader {
         $controller = $this->get_coursework()->get_advanced_grading_active_controller();
         if (
             $controller &&
-            in_array(get_gradingform_controller_method(get_class($controller)), [
+            in_array(mod_coursework_get_gradingform_controller_method(get_class($controller)), [
                 'rubric',
                 'rubric_ranges',
             ]) &&
-            $this->get_coursework()->finalstagegrading == 0)
-        {
+            $this->get_coursework()->finalstagegrading == 0
+        ) {
             return;
         }
 
@@ -132,7 +132,7 @@ class average_grade implements auto_grader {
      */
     private function automatic_grade(stdClass|feedback $finalfeedback) {
         $controller = $this->get_coursework()->get_advanced_grading_active_controller();
-        if ($controller && get_gradingform_controller_method(get_class($controller)) === 'guide') {
+        if ($controller && mod_coursework_get_gradingform_controller_method(get_class($controller)) === 'guide') {
             return marking_guide_calculator::calculate_and_save_criteria_marks(
                 $this->allocatable->get_submission($this->get_coursework()),
                 $this,

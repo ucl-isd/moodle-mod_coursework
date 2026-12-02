@@ -1527,7 +1527,7 @@ function mod_coursework_user_preferences(): array {
  * @param string $class
  * @return string|null
  */
-function get_gradingform_controller_method(string $class): string|null {
+function mod_coursework_get_gradingform_controller_method(string $class): string|null {
     if (preg_match('/^gradingform_(.*?)_controller$/', $class, $matches)) {
         return $matches[1];
     }

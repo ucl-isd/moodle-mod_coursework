@@ -283,7 +283,6 @@ final class average_grade_no_straddle_test extends \advanced_testcase {
         if ($expectedgrade === null) {
             $this->assertCount(0, $finalfeedbacks);
         } else {
-
             $this->assertCount(1, $finalfeedbacks);
             $finalfeedback = reset($finalfeedbacks);
             $this->assertEquals(1, $finalfeedback->isautomatic);

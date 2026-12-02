@@ -85,14 +85,15 @@ class percentage_distance implements auto_grader {
 
         // Most advanced grading configurations can be automatically calculated, except Rubric when using same method
         // for final grade.
+        $controller = $this->get_coursework()->get_advanced_grading_active_controller();
         if (
-            $this->get_coursework()->get_advanced_grading_active_controller() &&
-            in_array($this->get_coursework()->get_advanced_grading_active_controller()->get_definition()->method, [
+            $controller &&
+            in_array(mod_coursework_get_gradingform_controller_method(get_class($controller)), [
                 'rubric',
                 'rubric_ranges',
             ]) &&
                 $this->get_coursework()->finalstagegrading == 0
-            ) {
+        ) {
             return;
         }
 
@@ -126,7 +127,7 @@ class percentage_distance implements auto_grader {
     private function automatic_grade(stdClass|feedback $finalfeedback) {
         // Advanced marking.
         $controller = $this->get_coursework()->get_advanced_grading_active_controller();
-        if ($controller && $controller->get_definition()->method === 'guide') {
+        if ($controller && mod_coursework_get_gradingform_controller_method(get_class($controller)) === 'guide') {
             return marking_guide_calculator::calculate_and_save_criteria_marks(
                 $this->allocatable->get_submission($this->get_coursework()),
                 $this,

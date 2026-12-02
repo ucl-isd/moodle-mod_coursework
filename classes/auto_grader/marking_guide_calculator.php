@@ -55,7 +55,8 @@ class marking_guide_calculator {
         \stdClass|feedback $finalfeedback,
     ): float {
         $controller = $submission->get_coursework()->get_advanced_grading_active_controller();
-        if (!$controller || $controller->get_definition()->method !== 'guide') {
+        $method = mod_coursework_get_gradingform_controller_method(get_class($controller));
+        if (!$controller || $method !== 'guide') {
             return 0;
         }
 
