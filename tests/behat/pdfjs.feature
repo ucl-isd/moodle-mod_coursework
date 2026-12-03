@@ -146,3 +146,32 @@ Feature: Annotate files using pdfjs
     And I switch to a second window
     And I switch to the PDF viewer for "test_pdf.pdf" in the "body" "css_element"
     And "Marker one unsaved note" "text" should not exist in the ".page[data-page-number='1']" "css_element"
+
+  @javascript @_file_upload
+  Scenario: A marker clears their saved annotations
+    Given I am on the "Coursework" "coursework activity" page logged in as "student1"
+    And I click on "Upload your submission" "link"
+    And I upload "mod/coursework/tests/files_for_uploading/test_pdf.pdf" file to "Upload a file" filemanager
+    And I press "Submit and finalise"
+
+    When I am on the "Coursework" "coursework activity" page logged in as "teacher1"
+    And I click on "Add mark" "link" in the "student1" "table_row"
+    And I set the field "Mark" to "55"
+    And I switch to the PDF viewer for "test_pdf.pdf" in the "#feedbackannotator_original" "css_element"
+    And I add the text annotation "Marker one cleared note" to the PDF
+    And I switch to the main frame
+    And I press "Save as draft"
+    And I should see "Feedback saved" in the "student1" "table_row"
+
+    And I click on "55" "link" in the "student1" "table_row"
+    And I switch to the PDF viewer for "test_pdf.pdf" in the "#feedbackannotator_original" "css_element"
+    And "Marker one cleared note" "text" should exist in the ".page[data-page-number='1']" "css_element"
+    And I click on "#localpdfjsClearAnnotationsButton" "css_element"
+    And I switch to the main frame
+    And I should see "Annotations cleared"
+    And I press "Save as draft"
+    And I should see "Feedback saved" in the "student1" "table_row"
+
+    Then I click on "55" "link" in the "student1" "table_row"
+    And I switch to the PDF viewer for "test_pdf.pdf" in the "#feedbackannotator_original" "css_element"
+    And "Marker one cleared note" "text" should not exist in the ".page[data-page-number='1']" "css_element"
