@@ -113,7 +113,7 @@ class mod_coursework_object_renderer extends plugin_renderer_base {
             if ($showannotationtabs) {
                 $template->showannotationtabs = true;
             } else {
-                $pdfannotator = new \local_pdfjs\output\pdf(
+                $pdfannotator = \local_pdfjs\output\pdf::for_viewing(
                     $submission->get_submission_files()->get_files(),
                     $submission->get_context(),
                     'mod_coursework',

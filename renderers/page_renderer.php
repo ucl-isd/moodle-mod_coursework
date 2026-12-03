@@ -55,7 +55,14 @@ class mod_coursework_page_renderer extends plugin_renderer_base {
         return $html;
     }
 
-    private function add_pdf_to_model(stdClass $template, submission $submission, feedback $feedback = null) {
+    /**
+     * Add the submission's first PDF to the template, with the annotator when there is a draft area to annotate in.
+     *
+     * @param stdClass $template
+     * @param submission $submission
+     * @param int|null $annotationsdraftitemid The marker's draft area for annotations, or null to only view the PDF
+     */
+    private function add_pdf_to_model(stdClass $template, submission $submission, ?int $annotationsdraftitemid = null) {
         $submissionfiles = $submission->get_submission_files();
 
         if (!$submissionfiles) {
@@ -69,15 +76,20 @@ class mod_coursework_page_renderer extends plugin_renderer_base {
         $template->showpdf = true;
 
         if ($submission->get_coursework()->enablepdfjs()) {
-            // Annotations files will be put under the submissionid until the feedback record exists.
-            $template->pdfannotator = $this->output->render(new \local_pdfjs\output\pdf(
-                $submission->get_submission_files()->get_files(),
-                $submission->get_context(),
-                'mod_coursework',
-                (isset($feedback) && $feedback->persisted()) ? $feedback->id() : $submission->id(),
-                isset($feedback) ? 'coursework-markingform' : '',
-                !isset($feedback)
-            ));
+            $files = $submissionfiles->get_files();
+            if ($annotationsdraftitemid) {
+                // Markers annotate in their own draft area, which is saved with their feedback.
+                $pdf = \local_pdfjs\output\pdf::for_annotating(
+                    $files,
+                    $submission->get_context(),
+                    'mod_coursework',
+                    $annotationsdraftitemid,
+                    'coursework-markingform'
+                );
+            } else {
+                $pdf = \local_pdfjs\output\pdf::for_viewing($files, $submission->get_context(), 'mod_coursework');
+            }
+            $template->pdfannotator = $this->output->render($pdf);
         } else {
             $template->pdfintro = get_string('pdfhelp', 'mod_coursework');
             $template->pdfurl = $this->get_object_renderer()->make_file_url($file);
@@ -96,7 +108,7 @@ class mod_coursework_page_renderer extends plugin_renderer_base {
                 $template->feedbackannotators[] = (object)[
                     'feedbackid' => $feedback->id,
                     'label' => $feedback->get_annotationtab_title(),
-                    'annotator' => $this->output->render(new \local_pdfjs\output\pdf(
+                    'annotator' => $this->output->render(\local_pdfjs\output\pdf::for_viewing(
                         $submission->get_submission_files()->get_files(),
                         $submission->get_context(),
                         'mod_coursework',
@@ -220,13 +232,10 @@ class mod_coursework_page_renderer extends plugin_renderer_base {
             );
         }
 
-        $html .= $this->output->render(new \local_pdfjs\output\pdf(
+        $html .= $this->output->render(\local_pdfjs\output\pdf::for_viewing(
             $submission->get_submission_files()->get_files(),
             $submission->get_context(),
-            'mod_coursework',
-            $submission->id(),
-            '',
-            true
+            'mod_coursework'
         ));
 
         $html .= $this->output->footer();
@@ -426,7 +435,7 @@ class mod_coursework_page_renderer extends plugin_renderer_base {
         $template = new stdClass();
         $template->title = $pagename;
 
-        $this->add_pdf_to_model($template, $submission, $feedback);
+        $this->add_pdf_to_model($template, $submission, $simpleform->get_annotations_draftitemid());
 
         // Submission metadata.
         $template->submission = $this->get_object_renderer()->submission_metadata($submission, $coursework);

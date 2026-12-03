@@ -484,15 +484,6 @@ class feedback extends table_base {
         $submission = $this->submissionid ? $this->get_submission() : null;
         if ($submission && $submission->courseworkid ?? false) {
             self::remove_cache($submission->courseworkid);
-
-            if (class_exists('local_pdfjs\local\lib')) {
-                \local_pdfjs\local\lib::reallocate_annotations(
-                    $this->get_coursework()->get_context(),
-                    $this->submissionid,
-                    $this->id(),
-                    $this->assessorid
-                );
-            }
         }
     }
 
