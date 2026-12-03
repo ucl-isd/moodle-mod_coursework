@@ -93,6 +93,7 @@ Feature: Annotate files using pdfjs
     And I should see "Moderation for John1 student1"
     And I should see "test_pdf2.pdf" in the "#mod-coursework-pdf-container .mod-coursework-submission-files" "css_element"
     And I click on "View annotations" "link" in the "[data-behat-markstage=\"assessor_1\"]" "css_element"
+    And "#feedbackannotator_original" "css_element" should not be visible
     And I switch to the PDF viewer for "test_pdf.pdf" in the ".feedbackannotator.active" "css_element"
     And "Marker one note on file one" "text" should exist in the ".page[data-page-number='1']" "css_element"
     And "Marker two note on file one" "text" should not exist in the ".page[data-page-number='1']" "css_element"
