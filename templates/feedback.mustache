@@ -109,12 +109,10 @@
         {{> mod_coursework/feedback/viewmoderation}}
     {{/moderation}}
 </div>
-<script>
-    document.querySelectorAll(".feedbackannotator_notationbutton").forEach(notationbutton => {
-        notationbutton.addEventListener("click", () => {
-            require(['mod_coursework/feedbacktabcontroller'], function (feedbacktabcontroller) {
-                feedbacktabcontroller.setactivetab(notationbutton.getAttribute('data-feedbackid'));
-            });
-        });
+{{#showannotationtabs}}
+{{#js}}
+    require(['mod_coursework/feedbacktabcontroller'], function(feedbacktabcontroller) {
+        feedbacktabcontroller.init();
     });
-</script>
+{{/js}}
+{{/showannotationtabs}}
