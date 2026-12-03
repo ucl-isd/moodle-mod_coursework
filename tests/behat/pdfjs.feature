@@ -85,6 +85,24 @@ Feature: Annotate files using pdfjs
     And I switch to the main frame
     And I press "Save and finalise"
     And I should see "Feedback saved" in the "student1" "table_row"
+
+    # Moderation shows each marker's own annotations.
+    And I click on "Agree marking" "link" in the "student1" "table_row"
+    And I should see "Moderation for John1 student1"
+    And I click on "View annotations" "link" in the "[data-behat-markstage=\"assessor_1\"]" "css_element"
+    And I switch to the PDF viewer for "test_pdf.pdf" in the ".feedbackannotator.active" "css_element"
+    And "Marker one note on file one" "text" should exist in the ".page[data-page-number='1']" "css_element"
+    And "Marker two note on file one" "text" should not exist in the ".page[data-page-number='1']" "css_element"
+    And I switch to the main frame
+    And I click on "View annotations" "link" in the "[data-behat-markstage=\"assessor_2\"]" "css_element"
+    And I switch to the PDF viewer for "test_pdf.pdf" in the ".feedbackannotator.active" "css_element"
+    And "Marker two note on file one" "text" should exist in the ".page[data-page-number='1']" "css_element"
+    And "Marker one note on file one" "text" should not exist in the ".page[data-page-number='1']" "css_element"
+    And I switch to the main frame
+    And I set the field "Moderation agreement" to "Agreed"
+    And I click on "Save changes" "button"
+
+    And I am on the "Coursework" "coursework activity" page
     And I follow "Release the marks"
     And I press "Confirm"
 

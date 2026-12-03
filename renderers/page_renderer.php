@@ -261,6 +261,7 @@ class mod_coursework_page_renderer extends plugin_renderer_base {
         $model->feedbacks = [];
 
         $this->add_pdf_to_model($model, $submission);
+        $this->add_feedback_annotations($model, $submission, $submission->get_assessor_feedbacks());
 
         // Submission metadata.
         $model->submission = $this->get_object_renderer()->submission_metadata($submission, $moderatoragreement->get_coursework());
