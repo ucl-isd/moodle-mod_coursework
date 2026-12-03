@@ -465,14 +465,9 @@ class coursework extends table_base {
         static $enabled;
 
         if (!isset($enabled)) {
-            if (\core\plugin_manager::instance()->get_plugin_info('local_pdfjs') === null) {
-                $enabled = false;
-            } else if (!method_exists(\local_pdfjs\output\pdf::class, 'for_annotating')) {
-                // Versions of local_pdfjs before annotations were kept in draft areas are not supported.
-                $enabled = false;
-            } else {
-                $enabled = (bool)get_config('mod_coursework', 'enablepdfjs');
-            }
+            // Needs local_pdfjs, from the version that keeps annotations in draft areas.
+            $enabled = method_exists(\local_pdfjs\output\pdf::class, 'for_annotating')
+                && get_config('mod_coursework', 'enablepdfjs');
         }
         return $enabled;
     }
