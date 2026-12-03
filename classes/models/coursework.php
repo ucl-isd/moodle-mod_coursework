@@ -2386,6 +2386,21 @@ class coursework extends table_base {
         personaldeadline::remove_cache($this->id);
     }
     /**
+     * Remove a user's personal deadlines in this coursework.
+     *
+     * @param int $userid
+     */
+    public function remove_personaldeadlines_by_user($userid) {
+        global $DB;
+
+        $DB->delete_records(
+            'coursework_person_deadlines',
+            ['courseworkid' => $this->id, 'allocatabletype' => 'user', 'allocatableid' => $userid]
+        );
+        personaldeadline::remove_cache($this->id);
+    }
+
+    /**
      * Function to Remove all deadline extensions by coursework
      *
      */
