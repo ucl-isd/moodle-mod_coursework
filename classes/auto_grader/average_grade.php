@@ -105,6 +105,10 @@ class average_grade implements auto_grader {
             return;
         }
 
+        if (!$this->pre_calculation_checks()) {
+            return false;
+        }
+
         if (!$allocatable->has_agreed_feedback($this->get_coursework())) {
             $this->create_final_feedback();
         } else {
@@ -123,6 +127,23 @@ class average_grade implements auto_grader {
      */
     private function get_coursework() {
         return $this->coursework;
+    }
+
+    /**
+     * Can we perform the calculation?
+     * @return bool
+     */
+    private function pre_calculation_checks(): bool {
+        $controller = $this->get_coursework()->get_advanced_grading_active_controller();
+        if ($controller && mod_coursework_get_gradingform_controller_method(get_class($controller)) === 'guide') {
+            // If it's a marking guide, we need to make sure the criteria can be averaged, in order for the
+            // overall final agreed feedback to be averaged.
+            return marking_guide_calculator::pre_calculation_checks(
+                $this->allocatable->get_submission($this->get_coursework()),
+                $this,
+            )['result'];
+        }
+        return true;
     }
 
     /**
@@ -241,5 +262,14 @@ class average_grade implements auto_grader {
             return ($feedback->get_grade() / $this->get_coursework()->get_max_grade()) * 100;
         },
             $initialfeedbacks);
+    }
+
+    /**
+     * Can we perform the calculation?
+     * @param array $grades
+     * @return bool
+     */
+    public function can_perform_calculation(int $criterionid, array $grades, array $definition): bool {
+        return true;
     }
 }

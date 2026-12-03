@@ -55,40 +55,7 @@ class marking_guide_calculator {
         \stdClass|feedback $finalfeedback,
     ): float {
         $controller = $submission->get_coursework()->get_advanced_grading_active_controller();
-        $method = mod_coursework_get_gradingform_controller_method(get_class($controller));
-        if (!$controller || $method !== 'guide') {
-            return 0;
-        }
-
-        $criteriagrades = [];
-        foreach ($submission->get_assessor_feedbacks() as $feedback) {
-            $instance = $controller->get_current_instance($feedback->assessorid, $feedback->id);
-            if (!$instance) {
-                continue;
-            }
-
-            $filling = $instance->get_guide_filling();
-            foreach ($filling['criteria'] ?? [] as $criterionid => $criterion) {
-                if (!isset($criterion['score']) || $criterion['score'] === '') {
-                    continue;
-                }
-                $criteriagrades[$criterionid][$feedback->id] = (float)$criterion['score'];
-            }
-        }
-
-        $avgs = [];
-        foreach ($criteriagrades as $criterionid => $marks) {
-            $avgs[$criterionid] = $autograder::perform_calculation(
-                $submission->get_coursework(),
-                $marks,
-                method_exists($autograder, 'get_rounding_rule') ? $autograder->get_rounding_rule() : null,
-                $submission->get_coursework()->get_grade_item()->get_decimals()
-            );
-        }
-
-        if (empty($avgs)) {
-            return 0;
-        }
+        $avgs = static::pre_calculation_checks($submission, $autograder)['avgs'];
 
         // Build the criteria scores. These use the rounded values since we can't have point values.
         $elementvalue = ['criteria' => []];
@@ -105,5 +72,59 @@ class marking_guide_calculator {
 
         // Return the grade to be saved.
         return $grade;
+    }
+
+    /**
+     * Can we actually do an agreed feedback calculation?
+     * @param submission $submission
+     * @param auto_grader $autograder
+     * @return array ['result' => bool, 'avgs' => array]
+     */
+    public static function pre_calculation_checks(submission $submission, auto_grader $autograder): array {
+        // If we're not using a marking guide, then we can't do anything.
+        $controller = $submission->get_coursework()->get_advanced_grading_active_controller();
+        $method = mod_coursework_get_gradingform_controller_method(get_class($controller));
+        if (!$controller || $method !== 'guide') {
+            // No idea how we even got here, but we can't do anything.
+            return ['result' => false];
+        }
+
+        // Get the definitions to get the maxscores for percentage conversions.
+        $definitions = $controller->get_definition()->guide_criteria;
+
+        // Get an array of all the marks given for each criterion.
+        $criteriagrades = [];
+        foreach ($submission->get_assessor_feedbacks() as $feedback) {
+            $instance = $controller->get_current_instance($feedback->assessorid, $feedback->id);
+            if (!$instance) {
+                continue;
+            }
+            $filling = $instance->get_guide_filling();
+            foreach ($filling['criteria'] ?? [] as $criterionid => $criterion) {
+                if (!isset($criterion['score']) || $criterion['score'] === '') {
+                    continue;
+                }
+                $criteriagrades[$criterionid][$feedback->id] = (float)$criterion['score'];
+            }
+        }
+
+        // If we can calculate an average for each criterion, then we can do the calculation.
+        $avgs = [];
+        foreach ($criteriagrades as $criterionid => $marks) {
+            if ($autograder->can_perform_calculation($criterionid, $marks, $definitions[$criterionid])) {
+                $avgs[$criterionid] = $autograder::perform_calculation(
+                    $submission->get_coursework(),
+                    $marks,
+                    method_exists($autograder, 'get_rounding_rule') ? $autograder->get_rounding_rule() : null,
+                    $submission->get_coursework()->get_grade_item()->get_decimals()
+                );
+            }
+        }
+
+        // If any of the criteria we couldn't calculate, then we can't do the overall agreed final calculation.
+        return [
+            'result' => (count($avgs) === count($definitions)),
+            'avgs' => $avgs,
+        ];
     }
 }
