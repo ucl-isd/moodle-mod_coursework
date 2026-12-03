@@ -70,7 +70,6 @@ class mod_coursework_page_renderer extends plugin_renderer_base {
 
         if ($submission->get_coursework()->enablepdfjs()) {
             // Annotations files will be put under the submissionid until the feedback record exists.
-            // See
             $template->pdfannotator = $this->output->render(new \local_pdfjs\output\pdf(
                 $submission->get_submission_files()->get_files(),
                 $submission->get_context(),
