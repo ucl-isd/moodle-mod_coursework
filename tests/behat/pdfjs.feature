@@ -50,6 +50,7 @@ Feature: Annotate files using pdfjs
 
     When I am on the "Coursework" "coursework activity" page logged in as "teacher1"
     And I click on "Add mark" "link" in the "student1" "table_row"
+    And I should see "test_pdf.pdf" in the "#mod-coursework-pdf-container .mod-coursework-submission-files" "css_element"
     And I set the field "Mark" to "60"
     And I switch to the PDF viewer for "test_pdf.pdf" in the "#feedbackannotator_original" "css_element"
     And I add the text annotation "Marker one note on file one" to the PDF
@@ -89,6 +90,7 @@ Feature: Annotate files using pdfjs
     # Moderation shows each marker's own annotations.
     And I click on "Agree marking" "link" in the "student1" "table_row"
     And I should see "Moderation for John1 student1"
+    And I should see "test_pdf2.pdf" in the "#mod-coursework-pdf-container .mod-coursework-submission-files" "css_element"
     And I click on "View annotations" "link" in the "[data-behat-markstage=\"assessor_1\"]" "css_element"
     And I switch to the PDF viewer for "test_pdf.pdf" in the ".feedbackannotator.active" "css_element"
     And "Marker one note on file one" "text" should exist in the ".page[data-page-number='1']" "css_element"

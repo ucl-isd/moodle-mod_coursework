@@ -23,6 +23,11 @@
 }}
 
 <div id="mod-coursework-pdf-container" class="mx-auto sticky-top">
+    {{! Submissions metadata. }}
+    {{#submission}}
+        {{> mod_coursework/submissions/tr/submissions }}
+    {{/submission}}
+
     <ul class="nav nav-tabs" role="tablist">
         <li class="nav-item">
             <a class="nav-link active feedbackannotator_tabbutton"
@@ -72,10 +77,6 @@
 
     {{! Pdf iframe. }}
     {{#pdfurl}}
-    {{! Submissions metadata. }}
-        {{#submission}}
-            {{> mod_coursework/submissions/tr/submissions }}
-        {{/submission}}
         <div id="mod-coursework-pdf-wrapper">
             {{#pdfintro}}
                 <p class="small">{{pdfintro}}</p>
