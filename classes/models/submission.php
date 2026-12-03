@@ -32,7 +32,6 @@ use dml_exception;
 use dml_missing_record_exception;
 use dml_multiple_records_exception;
 use exception;
-use file_storage;
 use html_writer;
 use mod_coursework\ability;
 use mod_coursework\allocation\allocatable;
