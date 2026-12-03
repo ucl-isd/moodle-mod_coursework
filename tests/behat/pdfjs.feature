@@ -51,6 +51,7 @@ Feature: Annotate files using pdfjs
     When I am on the "Coursework" "coursework activity" page logged in as "teacher1"
     And I click on "Add mark" "link" in the "student1" "table_row"
     And I should see "test_pdf.pdf" in the "#mod-coursework-pdf-container .mod-coursework-submission-files" "css_element"
+    And ".nav-tabs" "css_element" should not exist in the "#mod-coursework-pdf-container" "css_element"
     And I set the field "Mark" to "60"
     And I switch to the PDF viewer for "test_pdf.pdf" in the "#feedbackannotator_original" "css_element"
     And I add the text annotation "Marker one note on file one" to the PDF

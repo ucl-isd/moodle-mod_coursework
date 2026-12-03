@@ -105,6 +105,9 @@ class mod_coursework_page_renderer extends plugin_renderer_base {
                 ];
             }
         }
+
+        // Tabs are only needed when there is more than the submission to choose from.
+        $template->hasfeedbackannotators = !empty($template->feedbackannotators);
     }
 
     /**
