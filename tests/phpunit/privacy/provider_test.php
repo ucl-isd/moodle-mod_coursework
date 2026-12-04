@@ -22,13 +22,14 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-namespace mod_coursework\privacy;
+namespace mod_coursework;
 
 use context_module;
 use core_privacy\local\request\approved_contextlist;
 use core_privacy\local\request\writer;
 use core_privacy\tests\provider_testcase;
 use mod_coursework\models\coursework;
+use mod_coursework\privacy\provider;
 
 /**
  * Tests for the PDF annotations handled by the mod_coursework privacy provider.
