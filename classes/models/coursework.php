@@ -465,8 +465,8 @@ class coursework extends table_base {
         static $enabled;
 
         if (!isset($enabled)) {
-            // Needs local_pdfjs, from the version that keeps annotations in draft areas.
-            $enabled = method_exists(\local_pdfjs\output\pdf::class, 'for_annotating')
+            // Needs local_pdfjs, from the version that can remap restored annotations.
+            $enabled = method_exists(\local_pdfjs\local\lib::class, 'remap_sources_after_restore')
                 && get_config('mod_coursework', 'enablepdfjs');
         }
         return $enabled;
