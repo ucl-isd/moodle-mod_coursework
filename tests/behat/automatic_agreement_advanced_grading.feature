@@ -1,7 +1,6 @@
 @mod @mod_coursework @mod_coursework_automatic_agreement
 Feature: Automatic agreement should work where an initial advanced grading strategy is used and then simple grading is the final agreement stage.
 
-  # Notes - This tests rubrics specifically, but marking guide should work exactly the same way.
   Background:
     Given the following "course" exists:
       | fullname  | Course 1 |
@@ -81,7 +80,7 @@ Feature: Automatic agreement should work where an initial advanced grading strat
       | C2 | Bad | 1 | Ok | 2 | Good | 3 |
     And I press "Save rubric and make it ready"
 
-  # An advanced method throughout the whole process, should not be auto calculated.
+  # An advanced method throughout the whole process for Rubrics, final mark should not be auto calculated.
   @javascript
   Scenario: Automatic grade calculation should not happen if advanced grading method is used throughout.
     Given I am on the "CW1" "coursework activity" page logged in as "teacher1"

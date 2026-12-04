@@ -63,38 +63,17 @@ class average_grade_no_straddle extends average_grade {
      *
      */
     public function create_auto_grade_if_rules_match() {
-        if (!$this->grades_are_close_enough()) {
-            return;
-        }
-
-        $gradeclassesadminsetting = self::get_config_setting('autogradeclassboundaries');
-        if (!$gradeclassesadminsetting) {
-            return;
-        }
-
         $grades = $this->grades_as_percentages();
         if (empty($grades)) {
             // No grades found, so we are not applying this rule.
             return;
         }
 
-        $gradeclassesseen = [];
-        foreach ($grades as $gradepercentage) {
-            $index = self::get_grade_range_index($gradepercentage, $gradeclassesadminsetting);
-            if ($index === null) {
-                // This is not expected to happen, so emit debugging and do not create an auto grade in this case.
-                debugging(
-                    "Cannot determine whether to assign agreed average grade for coursework " . $this->coursework->id
-                    . ". Grade '$gradepercentage'falls outside known class boundaries"
-                );
-                return;
-            }
-            if (!in_array($index, $gradeclassesseen)) {
-                $gradeclassesseen[] = $index;
-            }
+        if (!$this->grades_are_close_enough($grades)) {
+            return;
         }
-        if (count($gradeclassesseen) > 1) {
-            // We have seen more than one grade class, so the grades straddle class boundaries - no auto grade.
+
+        if (!$this->grades_are_within_boundaries($grades)) {
             return;
         }
 
@@ -107,14 +86,45 @@ class average_grade_no_straddle extends average_grade {
      * Are grades close enough (within % setting in cm settings) to allow auto agreement?
      * @return bool
      */
-    private function grades_are_close_enough(): bool {
-        $grades = $this->grades_as_percentages();
+    private function grades_are_close_enough(array $grades): bool {
         if (empty($grades)) {
             return false;
         }
         $maxgrade = round(max($grades), self::MAX_DECIMAL_PLACES);
         $mingrade = round(min($grades), self::MAX_DECIMAL_PLACES);
         return $maxgrade - $mingrade <= $this->percentage;
+    }
+
+    /**
+     * Are all the grades within the grade class boundaries?
+     * @param array $grades
+     * @return bool
+     */
+    private function grades_are_within_boundaries(array $grades): bool {
+        $gradeclassesadminsetting = self::get_config_setting('autogradeclassboundaries');
+        if (!$gradeclassesadminsetting) {
+            return false;
+        }
+        $gradeclassesseen = [];
+        foreach ($grades as $gradepercentage) {
+            $index = self::get_grade_range_index($gradepercentage, $gradeclassesadminsetting);
+            if ($index === null) {
+                // This is not expected to happen, so emit debugging and do not create an auto grade in this case.
+                debugging(
+                    "Cannot determine whether to assign agreed average grade for coursework " . $this->coursework->id
+                    . ". Grade '$gradepercentage'falls outside known class boundaries"
+                );
+                return false;
+            }
+            if (!in_array($index, $gradeclassesseen)) {
+                $gradeclassesseen[] = $index;
+            }
+        }
+        if (count($gradeclassesseen) > 1) {
+            // We have seen more than one grade class, so the grades straddle class boundaries - no auto grade.
+            return false;
+        }
+        return true;
     }
 
     /**
@@ -173,5 +183,23 @@ class average_grade_no_straddle extends average_grade {
             . "\n40.00|49.99"
             . "\n1.00|39.99"
             . "\n0.00|0.99";
+    }
+
+    #[\Override]
+    public function can_perform_calculation(array $grades, array $definition): bool {
+        // Convert the marks to percentages.
+        $percents = [];
+        foreach ($grades as $grade) {
+            $percents[] = ($grade / $definition['maxscore']) * 100;
+        }
+        // Are any of the grades beyond the threshold, e.g. 10%? If so, we don't want to calculate.
+        if (!$this->grades_are_close_enough($percents)) {
+            return false;
+        }
+        // Do any of the criterion's marks cross boundaries?
+        if (!$this->grades_are_within_boundaries($percents)) {
+            return false;
+        }
+        return true;
     }
 }
