@@ -146,8 +146,7 @@ class feedback_controller extends controller_base {
             return false;
         }
 
-        $renderer = $this->get_page_renderer();
-        echo $renderer->show_viewpdf_page($submission);
+        echo $this->get_page_renderer()->show_viewpdf_page($submission);
     }
 
     /**
@@ -207,6 +206,8 @@ class feedback_controller extends controller_base {
             $teacherfeedback->feedbackcomment = ['text' => $this->feedback_comments($teacherfeedback->submissionid)];
         }
 
+        $this->prepare_annotations_draft($teacherfeedback);
+
         $submiturl = $this->get_router()->get_path('create feedback', ['feedback' => $teacherfeedback]);
         $simpleform = new assessor_feedback_mform($submiturl, ['feedback' => $teacherfeedback]);
         $simpleform->set_data($teacherfeedback);
@@ -258,12 +259,31 @@ class feedback_controller extends controller_base {
             $teacherfeedback->id
         );
 
+        $this->prepare_annotations_draft($teacherfeedback);
+
         $submiturl = $this->get_router()->get_path('update feedback', ['feedback' => $teacherfeedback]);
         $simpleform = new assessor_feedback_mform($submiturl, ['feedback' => $teacherfeedback]);
         $simpleform->set_data($teacherfeedback);
 
         $renderer = $this->get_page_renderer();
         $renderer->edit_feedback_page($teacherfeedback, $simpleform);
+    }
+
+    /**
+     * Give the marker their own draft area for PDF annotations, holding the feedback's saved annotations if it has any.
+     *
+     * @param feedback $feedback
+     */
+    private function prepare_annotations_draft(feedback $feedback): void {
+        if (!$this->coursework->enablepdfjs()) {
+            return;
+        }
+
+        $feedback->pdfannotations = \local_pdfjs\local\lib::prepare_draft(
+            file_get_submitted_draft_itemid('pdfannotations'),
+            $this->coursework->get_context(),
+            $feedback->persisted() ? $feedback->id() : null
+        );
     }
 
     /**
