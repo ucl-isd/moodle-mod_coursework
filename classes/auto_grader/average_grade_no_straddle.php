@@ -186,7 +186,7 @@ class average_grade_no_straddle extends average_grade {
     }
 
     #[\Override]
-    public function can_perform_calculation(int $criterionid, array $grades, array $definition): bool {
+    public function can_perform_calculation(array $grades, array $definition): bool {
         // Convert the marks to percentages.
         $percents = [];
         foreach ($grades as $grade) {

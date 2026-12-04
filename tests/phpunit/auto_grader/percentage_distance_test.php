@@ -188,9 +188,9 @@ final class percentage_distance_test extends \advanced_testcase {
     public static function provider_percentage_distance_calculation_marking_guide(): array {
         return [
             'Same marks' => [[2, 3], [2, 3], [2, 3], 50],
-            'Same grade - highest criteria marks come from different markers' => [[3, 2], [2, 3], [3, 3], 60],
-            'Within distance - one marker higher on one criterion' => [[1, 2], [2, 2], [2, 2], 40],
-            'Exactly the distance apart (50 and 60)' => [[2, 3], [3, 3], [3, 3], 60],
+            'Same grade - highest criteria marks come from different markers' => [[2.1, 2], [2, 2.1], [2.1, 2.1], 42],
+            'Within distance - one marker higher on one criterion' => [[1.5, 1.8], [1.9, 1.8], [1.9, 1.8], 37],
+            'Exactly the distance apart (50 and 60)' => [[2, 3], [3, 3], [], null],
             'Half marks within distance (55 and 60)' => [[2.5, 3], [3, 3], [3, 3], 60],
             'Half marks within distance - highest from different markers' => [[2.5, 3.5], [3, 3], [3, 3.5], 65],
             'Full marks from both markers' => [[5, 5], [5, 5], [5, 5], 100],

@@ -97,7 +97,12 @@ class percentage_distance implements auto_grader {
             return;
         }
 
-        if ($this->grades_are_close_enough()) {
+        if (!$this->pre_calculation_checks()) {
+            return;
+        }
+
+        $grades = $this->grades_as_percentages();
+        if ($this->grades_are_close_enough($grades)) {
             if (!$allocatable->has_agreed_feedback($this->get_coursework())) {
                 $this->create_final_feedback();
             } else {
@@ -110,6 +115,42 @@ class percentage_distance implements auto_grader {
         }
 
         // trigger events?
+    }
+
+    /**
+     * Can we perform the calculation?
+     * @return bool
+     */
+    private function pre_calculation_checks(): bool {
+        $controller = $this->get_coursework()->get_advanced_grading_active_controller();
+        if ($controller && mod_coursework_get_gradingform_controller_method(get_class($controller)) === 'guide') {
+            // If it's a marking guide, we need to make sure the criteria can be averaged, in order for the
+            // overall final agreed feedback to be averaged.
+            return marking_guide_calculator::pre_calculation_checks(
+                $this->allocatable->get_submission($this->get_coursework()),
+                $this,
+            )['result'];
+        }
+        return true;
+    }
+
+    /**
+     * Can we perform the calculation?
+     * @param array $grades
+     * @param array $definition
+     * @return bool
+     */
+    public function can_perform_calculation(array $grades, array $definition): bool {
+        // Convert the marks to percentages.
+        $percents = [];
+        foreach ($grades as $grade) {
+            $percents[] = ($grade / $definition['maxscore']) * 100;
+        }
+        // Are any of the grades beyond the threshold, e.g. 10%? If so, we don't want to calculate.
+        if (!$this->grades_are_close_enough($percents)) {
+            return false;
+        }
+        return true;
     }
 
     /**
@@ -150,11 +191,12 @@ class percentage_distance implements auto_grader {
     }
 
     /**
+     * Are the grades close enough?
+     * @param array $grades
      * @return bool
      */
-    private function grades_are_close_enough() {
+    private function grades_are_close_enough(array $grades) {
         // test if the rules apply
-        $grades = $this->grades_as_percentages();
         $maxgrade = max($grades);
         $mingrade = min($grades);
 

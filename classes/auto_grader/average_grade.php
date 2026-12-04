@@ -106,7 +106,7 @@ class average_grade implements auto_grader {
         }
 
         if (!$this->pre_calculation_checks()) {
-            return false;
+            return;
         }
 
         if (!$allocatable->has_agreed_feedback($this->get_coursework())) {
@@ -267,9 +267,10 @@ class average_grade implements auto_grader {
     /**
      * Can we perform the calculation?
      * @param array $grades
+     * @param array $definition
      * @return bool
      */
-    public function can_perform_calculation(int $criterionid, array $grades, array $definition): bool {
+    public function can_perform_calculation(array $grades, array $definition): bool {
         return true;
     }
 }

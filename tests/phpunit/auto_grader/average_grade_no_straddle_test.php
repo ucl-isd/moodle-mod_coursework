@@ -22,7 +22,10 @@
 
 namespace mod_coursework;
 
+use mod_coursework\auto_grader\average_grade;
 use mod_coursework\auto_grader\average_grade_no_straddle;
+use mod_coursework\auto_grader\none;
+use mod_coursework\auto_grader\percentage_distance;
 
 
 /**
@@ -181,39 +184,96 @@ final class average_grade_no_straddle_test extends \advanced_testcase {
      */
     public static function provider_average_grade_calculation_marking_guide(): array {
         return [
-            'mid - no straddle' => ['mid', [0, 1], [0, 2], [0, 1.5], 15],
-            'up - no straddle' => ['up', [0, 1], [0, 2], [0, 2], 20],
-            'down - no straddle' => ['down', [0, 1], [0, 2], [0, 1], 10],
-            'mid - straddle' => ['mid', [0, 1], [4, 5], [], null],
-            'up - straddle' => ['up', [0, 1], [4, 5], [], null],
-            'down - straddle' => ['down', [0, 1], [4, 5], [], null],
+            // No calculations should occur.
+            'none' => ['none', null, null, [0, 1], [0, 2], [], null],
+            // Overall and criteria calculations should occur.
+            'avg - mid rounding' => [
+                'average_grade',
+                '10',
+                'mid',
+                [2.8, 2.8],
+                [2.6, 2.9],
+                [2.7, 2.85],
+                5.55,
+            ],
+            'avg - up rounding' => [
+                'average_grade',
+                '10',
+                'up',
+                [2.8, 2.8],
+                [2.6, 2.9],
+                [3, 3],
+                6,
+            ],
+            'avg - down rounding' => [
+                'average_grade',
+                '10',
+                'down',
+                [2.8, 2.8],
+                [2.6, 2.9],
+                [2, 2],
+                4,
+            ],
+            'no straddle - everything within boundaries' => [
+                'average_grade_no_straddle',
+                '10',
+                'mid',
+                [2.8, 2.8],
+                [2.6, 2.9],
+                [2.7, 2.85],
+                5.55,
+            ],
+            // No calculations should occur.
+            'no straddle - everything within boundaries but criterion not within the 10% percentage threshold' => [
+                'average_grade_no_straddle',
+                '10',
+                'mid',
+                [1.5, 0.1],
+                [1.6, 1.9],
+                [],
+                null,
+            ],
+            'no straddle - overall marks not within boundaries' => [
+                'average_grade_no_straddle',
+                '10',
+                'mid',
+                [2.6, 0.1],
+                [2.5, 4.9],
+                [],
+                null,
+            ],
         ];
     }
 
     /**
      * @dataProvider provider_average_grade_calculation_marking_guide
-     * @param string $roundingrule
+     * @param string $strategy
+     * @param string|null $range
+     * @param string|null $roundingrule
      * @param array $marker1grades
      * @param array $marker2grades
      * @param array $expectedfinalcriteriamarks
      * @param float|null $expectedgrade
      */
     public function test_average_grade_calculation_marking_guide(
-        string $roundingrule,
+        string $strategy,
+        ?string $range,
+        ?string $roundingrule,
         array $marker1grades,
         array $marker2grades,
         array $expectedfinalcriteriamarks,
         ?float $expectedgrade
     ): void {
         global $DB;
+        $this->resetAfterTest(false); // todo - remove
 
         // Create the coursework activity.
         $coursework = $this->create_a_coursework([
-            'grade' => 100,
+            'grade' => 10,
             'numberofmarkers' => 2,
-            'automaticagreementstrategy' => 'average_grade_no_straddle',
-            'automaticagreementrange' => 10,
-            'roundingrule' => $roundingrule,
+            'automaticagreementstrategy' => $strategy,
+            'automaticagreementrange' => $range ?? 10,
+            'roundingrule' => $roundingrule ?? 'mid',
             'advancedgradingmethod_submissions' => 'guide',
         ]);
 
@@ -225,8 +285,8 @@ final class average_grade_no_straddle_test extends \advanced_testcase {
             'Test guide',
             'Test guide description',
             [
-                'Criterion 1' => ['description' => 'C1', 'descriptionmarkers' => 'C1 markers', 'maxscore' => 5],
-                'Criterion 2' => ['description' => 'C2', 'descriptionmarkers' => 'C2 markers', 'maxscore' => 5],
+                'C1' => ['description' => 'C1', 'descriptionmarkers' => 'C1 markers', 'maxscore' => 5],
+                'C2' => ['description' => 'C2', 'descriptionmarkers' => 'C2 markers', 'maxscore' => 5],
             ]
         );
 
@@ -237,8 +297,8 @@ final class average_grade_no_straddle_test extends \advanced_testcase {
         $marker2 = $this->create_another_teacher();
 
         // Ids of the guide's criteria, so we can give a mark for each one.
-        $criterion1id = $guidegenerator->get_criterion_for_values($controller, 'Criterion 1')->id;
-        $criterion2id = $guidegenerator->get_criterion_for_values($controller, 'Criterion 2')->id;
+        $criterion1id = $guidegenerator->get_criterion_for_values($controller, 'C1')->id;
+        $criterion2id = $guidegenerator->get_criterion_for_values($controller, 'C2')->id;
 
         // The marks each marker gives for each criterion, keyed by stage.
         $criteriamarks = [
@@ -270,11 +330,17 @@ final class average_grade_no_straddle_test extends \advanced_testcase {
             $feedback->save();
         }
 
+        if ($strategy === 'average_grade_no_straddle') {
+            $autograder = new average_grade_no_straddle($coursework, $submission->get_allocatable());
+        } else if ($strategy === 'average_grade') {
+            $autograder = new average_grade($coursework, $submission->get_allocatable());
+        } else {
+            $autograder = new none($coursework, $submission->get_allocatable());
+        }
+
         // Create automatic grades.
-        $autograder = new average_grade_no_straddle($coursework, $submission->get_allocatable());
         $autograder->create_auto_grade_if_rules_match();
 
-        // There should now be one automatic agreed final feedback.
         $finalfeedbacks = $DB->get_records('coursework_feedbacks', [
             'submissionid' => $submission->id,
             'stageidentifier' => 'final_agreed_1',
@@ -283,18 +349,15 @@ final class average_grade_no_straddle_test extends \advanced_testcase {
         if ($expectedgrade === null) {
             $this->assertCount(0, $finalfeedbacks);
         } else {
+            // Auto calculation only works if the final agreed feedback itself can be auto calculated.
+            // We can't currently do criteria calculations without it.
             $this->assertCount(1, $finalfeedbacks);
             $finalfeedback = reset($finalfeedbacks);
-            $this->assertEquals(1, $finalfeedback->isautomatic);
-
-            // Check the criteria marks automatically created for the agreed final grade.
-            $finalinstance = $activecontroller->get_current_instance($finalfeedback->assessorid, $finalfeedback->id);
-            $this->assertNotNull($finalinstance, 'No marking guide criteria marks were saved for the final feedback');
+            $finalinstance = $activecontroller->get_current_instance(null, $finalfeedback->id);
             $finalcriteria = $finalinstance->get_guide_filling()['criteria'];
+            $this->assertEquals(1, $finalfeedback->isautomatic);
             $this->assertEqualsWithDelta($expectedfinalcriteriamarks[0], (float)$finalcriteria[$criterion1id]['score'], 0.00001);
             $this->assertEqualsWithDelta($expectedfinalcriteriamarks[1], (float)$finalcriteria[$criterion2id]['score'], 0.00001);
-
-            // And check the final grade itself.
             $this->assertEqualsWithDelta($expectedgrade, (float)$finalfeedback->grade, 0.00001);
         }
     }
