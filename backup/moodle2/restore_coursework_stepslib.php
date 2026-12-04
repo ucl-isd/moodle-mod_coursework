@@ -501,48 +501,19 @@ class restore_coursework_activity_structure_step extends restore_activity_struct
      * names they were backed up with.
      */
     protected function remap_pdf_annotation_sources(): void {
-        global $DB;
-
-        $fs = get_file_storage();
-        $newcontextid = $this->task->get_contextid();
-        $annotations = $fs->get_area_files($newcontextid, 'local_pdfjs', 'pdfannotations', false, 'id', false);
-        if (empty($annotations)) {
+        if (!method_exists(\local_pdfjs\local\lib::class, 'remap_sources_after_restore')) {
+            // Without local_pdfjs there is nothing that can show the annotations.
             return;
         }
 
-        // The backed up submission files, keyed by their old ids.
-        $oldfiles = [];
-        $records = $DB->get_recordset('backup_files_temp', [
-            'backupid' => $this->get_restoreid(),
-            'contextid' => $this->task->get_old_contextid(),
-            'component' => 'mod_coursework',
-            'filearea' => 'submission',
-        ]);
-        foreach ($records as $record) {
-            $oldfile = (object)backup_controller_dbops::decode_backup_temp_info($record->info);
-            $oldfiles[$oldfile->id] = $oldfile;
-        }
-        $records->close();
-
-        foreach ($annotations as $annotation) {
-            $oldfile = $oldfiles[$annotation->get_source()] ?? null;
-            $newsubmissionid = $oldfile ? $this->get_mappingid('coursework_submission', $oldfile->itemid) : false;
-            $newfile = $newsubmissionid ? $fs->get_file(
-                $newcontextid,
-                'mod_coursework',
-                'submission',
-                $newsubmissionid,
-                $oldfile->filepath,
-                $oldfile->filename
-            ) : false;
-
-            if ($newfile) {
-                $annotation->set_source((string)$newfile->get_id());
-            } else {
-                // The annotated file was not restored, so nothing can show these annotations.
-                $annotation->delete();
-            }
-        }
+        \local_pdfjs\local\lib::remap_sources_after_restore(
+            $this->get_restoreid(),
+            $this->task->get_old_contextid(),
+            $this->task->get_contextid(),
+            'mod_coursework',
+            'submission',
+            fn(int $oldsubmissionid) => $this->get_mappingid('coursework_submission', $oldsubmissionid)
+        );
     }
 
     protected function after_execute() {
