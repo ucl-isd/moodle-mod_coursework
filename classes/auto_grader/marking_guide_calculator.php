@@ -111,7 +111,7 @@ class marking_guide_calculator {
         // If we can calculate an average for each criterion, then we can do the calculation.
         $avgs = [];
         foreach ($criteriagrades as $criterionid => $marks) {
-            if ($autograder->can_perform_calculation($criterionid, $marks, $definitions[$criterionid])) {
+            if ($autograder->can_perform_calculation($marks, $definitions[$criterionid])) {
                 $avgs[$criterionid] = $autograder::perform_calculation(
                     $submission->get_coursework(),
                     $marks,
