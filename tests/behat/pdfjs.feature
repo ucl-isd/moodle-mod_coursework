@@ -176,3 +176,43 @@ Feature: Annotate files using pdfjs
     Then I click on "55" "link" in the "student1" "table_row"
     And I switch to the PDF viewer for "test_pdf.pdf" in the "#feedbackannotator_original" "css_element"
     And "Marker one cleared note" "text" should not exist in the ".page[data-page-number='1']" "css_element"
+
+  @javascript @_file_upload
+  Scenario: A marker's draft annotations are kept when they leave the page and come back
+    Given I am on the "Coursework" "coursework activity" page logged in as "student1"
+    And I click on "Upload your submission" "link"
+    And I upload "mod/coursework/tests/files_for_uploading/test_pdf.pdf" file to "Upload a file" filemanager
+    And I press "Submit and finalise"
+
+    When I am on the "Coursework" "coursework activity" page logged in as "teacher1"
+    And I click on "Add mark" "link" in the "student1" "table_row"
+    And I switch to the PDF viewer for "test_pdf.pdf" in the "#feedbackannotator_original" "css_element"
+    And I add the text annotation "Marker one draft note" to the PDF
+    And I click on "#localpdfjsSaveAnnotationsButton" "css_element"
+    And I switch to the main frame
+    And I should see "Annotations saved as a draft"
+    And I am on the "Coursework" "coursework activity" page
+
+    Then I click on "Add mark" "link" in the "student1" "table_row"
+    And I switch to the PDF viewer for "test_pdf.pdf" in the "#feedbackannotator_original" "css_element"
+    And "Marker one draft note" "text" should exist in the ".page[data-page-number='1']" "css_element"
+
+  @javascript @_file_upload
+  Scenario: A marker's draft annotations are thrown away when they cancel
+    Given I am on the "Coursework" "coursework activity" page logged in as "student1"
+    And I click on "Upload your submission" "link"
+    And I upload "mod/coursework/tests/files_for_uploading/test_pdf.pdf" file to "Upload a file" filemanager
+    And I press "Submit and finalise"
+
+    When I am on the "Coursework" "coursework activity" page logged in as "teacher1"
+    And I click on "Add mark" "link" in the "student1" "table_row"
+    And I switch to the PDF viewer for "test_pdf.pdf" in the "#feedbackannotator_original" "css_element"
+    And I add the text annotation "Marker one cancelled note" to the PDF
+    And I click on "#localpdfjsSaveAnnotationsButton" "css_element"
+    And I switch to the main frame
+    And I should see "Annotations saved as a draft"
+    And I press "Cancel"
+
+    Then I click on "Add mark" "link" in the "student1" "table_row"
+    And I switch to the PDF viewer for "test_pdf.pdf" in the "#feedbackannotator_original" "css_element"
+    And "Marker one cancelled note" "text" should not exist in the ".page[data-page-number='1']" "css_element"

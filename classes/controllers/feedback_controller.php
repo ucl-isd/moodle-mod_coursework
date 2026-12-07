@@ -279,11 +279,27 @@ class feedback_controller extends controller_base {
             return;
         }
 
-        $feedback->pdfannotations = \local_pdfjs\local\lib::prepare_draft(
-            file_get_submitted_draft_itemid('pdfannotations'),
+        // Carry on with the submitted draft if the form is being shown again, e.g. after a validation error.
+        $feedback->pdfannotations = file_get_submitted_draft_itemid('pdfannotations') ?: \local_pdfjs\local\lib::prepare_draft(
             $this->coursework->get_context(),
-            $feedback->persisted() ? $feedback->id() : null
+            $feedback->persisted() ? $feedback->id() : null,
+            // Keeps the marker's draft if they come back to the page, whether or not the feedback is saved yet.
+            $feedback->submissionid . '_' . $feedback->stageidentifier
         );
+    }
+
+    /**
+     * Throw away the marker's draft PDF annotations when they cancel the form.
+     */
+    private function discard_annotations_draft(): void {
+        if (!$this->coursework->enablepdfjs()) {
+            return;
+        }
+
+        $draftitemid = file_get_submitted_draft_itemid('pdfannotations');
+        if ($draftitemid) {
+            \local_pdfjs\local\lib::discard_draft($draftitemid);
+        }
     }
 
     /**
@@ -334,6 +350,7 @@ class feedback_controller extends controller_base {
 
         $notifier = new grading_report_notifier($teacherfeedback->get_coursework());
         if ($form->is_cancelled()) {
+            $this->discard_annotations_draft();
             $notifier->redirect_and_notify(
                 $submission->id(),
                 get_string('cancelled'),
@@ -442,6 +459,7 @@ class feedback_controller extends controller_base {
         $submission = $teacherfeedback->get_submission();
 
         if ($form->is_cancelled()) {
+            $this->discard_annotations_draft();
             $notifier->redirect_and_notify(
                 $submission->id(),
                 get_string('cancelled'),
