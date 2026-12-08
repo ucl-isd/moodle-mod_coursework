@@ -34,25 +34,14 @@ Feature: Marking guide with frequent comments
       | Frequent Comment 2 |
       | Frequent Comment 3 |
 
-    And I am on the "Coursework" "coursework activity" page logged in as "admin"
-
-    And I click on "Add mark" "link" in the "[data-behat-markstage='1']" "css_element"
-    And I grade by filling the marking guide with:
-      | A criteria | 6 |  |
-
-    And I click on "Insert frequently used comment" "button" in the "A criteria" "table_row"
-    And I press "Frequent Comment 3"
-    Then the field "A criteria criterion remark" matches value "Frequent Comment 3"
-    And I press "Save and finalise"
-
-    And I click on "Add mark" "link" in the "[data-behat-markstage='2']" "css_element"
-    And I grade by filling the marking guide with:
-      | A criteria | 8 | Grader two really likes it |
-    And I press "Save and finalise"
+    And the following "mod_coursework > feedbacks" exist:
+      | allocatable | coursework | assessor | stageidentifier | advancedgrading                           |
+      | student1    | Coursework | teacher1 | assessor_1      | A criteria: 6: Frequent Comment 3         |
+      | student1    | Coursework | teacher2 | assessor_2      | A criteria: 8: Grader two really likes it |
 
   @javascript
   Scenario: Final marker reviews assessor feedback and uses frequent comments.
-    Given I am on the "Coursework" "coursework activity" page
+    Given I am on the "Coursework" "coursework activity" page logged in as "admin"
     And I follow "Agree marking"
 
     And I should see "Frequent Comment 3" in the "Feedback" "table_row"
@@ -75,7 +64,7 @@ Feature: Marking guide with frequent comments
 
   @javascript
   Scenario: Pressing return key while focussed on a mark input field does not launch frequent comments modal.
-    Given I am on the "Coursework" "coursework activity" page
+    Given I am on the "Coursework" "coursework activity" page logged in as "admin"
     And I follow "Agree marking"
     And I set the field "Mark (0–100)" to "8"
     When I press the enter key

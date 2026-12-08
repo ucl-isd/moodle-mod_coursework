@@ -30,17 +30,11 @@ Feature: Copy a marker's criterion feedback and calculate average marks for the 
       | Criterion name | Description for students | Description for markers | Maximum score |
       | G1             | Description for students | Description for markers | 5             |
       | G2             | Description for students | Description for markers | 10            |
+    And the following "mod_coursework > feedbacks" exist:
+      | allocatable | coursework | assessor | stageidentifier | advancedgrading                                           |
+      | student1    | Guide CW   | admin    | assessor_1      | G1: 2: Marker one G1 comment; G2: 8: Marker one G2 comment |
+      | student1    | Guide CW   | admin    | assessor_2      | G1: 1: Marker two G1 comment; G2: 4: Marker two G2 comment |
     And I am on the "Guide CW" "coursework activity" page logged in as "admin"
-    And I click on "Add mark" "link" in the "[data-behat-markstage='1']" "css_element"
-    And I grade by filling the marking guide with:
-      | G1 | 2 | Marker one G1 comment |
-      | G2 | 8 | Marker one G2 comment |
-    And I press "Save and finalise"
-    And I click on "Add mark" "link" in the "[data-behat-markstage='2']" "css_element"
-    And I grade by filling the marking guide with:
-      | G1 | 1 | Marker two G1 comment |
-      | G2 | 4 | Marker two G2 comment |
-    And I press "Save and finalise"
     When I follow "Agree marking"
     Then the field "G1 criterion remark" matches value ""
     And the field "Mark (0–5)" matches value ""
@@ -99,17 +93,11 @@ Feature: Copy a marker's criterion feedback and calculate average marks for the 
     Given the coursework "Rubric CW" uses the following rubric:
       | R1 | Bad | 1 | Ok | 2 | Good | 3 |
       | R2 | Bad | 1 | Ok | 2 | Good | 3 |
+    And the following "mod_coursework > feedbacks" exist:
+      | allocatable | coursework | assessor | stageidentifier | advancedgrading                                           |
+      | student1    | Rubric CW  | admin    | assessor_1      | R1: 3: Marker one R1 comment; R2: 1: Marker one R2 comment |
+      | student1    | Rubric CW  | admin    | assessor_2      | R1: 1: Marker two R1 comment; R2: 2: Marker two R2 comment |
     And I am on the "Rubric CW" "coursework activity" page logged in as "admin"
-    And I click on "Add mark" "link" in the "[data-behat-markstage='1']" "css_element"
-    And I grade by filling the rubric with:
-      | R1 | 3 | Marker one R1 comment |
-      | R2 | 1 | Marker one R2 comment |
-    And I press "Save and finalise"
-    And I click on "Add mark" "link" in the "[data-behat-markstage='2']" "css_element"
-    And I grade by filling the rubric with:
-      | R1 | 1 | Marker two R1 comment |
-      | R2 | 2 | Marker two R2 comment |
-    And I press "Save and finalise"
     When I follow "Agree marking"
     # The average grade calculation is only offered for marking guides.
     Then I should not see "Calculate average grade"
@@ -241,15 +229,11 @@ Feature: Copy a marker's criterion feedback and calculate average marks for the 
     And the coursework "Simple final" uses the following marking guide:
       | Criterion name | Description for students | Description for markers | Maximum score |
       | G1             | Description for students | Description for markers | 5             |
+    And the following "mod_coursework > feedbacks" exist:
+      | allocatable | coursework   | assessor | stageidentifier | advancedgrading           |
+      | student1    | Simple final | admin    | assessor_1      | G1: 2: Marker one G1 comment |
+      | student1    | Simple final | admin    | assessor_2      | G1: 1: Marker two G1 comment |
     And I am on the "Simple final" "coursework activity" page logged in as "admin"
-    And I click on "Add mark" "link" in the "[data-behat-markstage='1']" "css_element"
-    And I grade by filling the marking guide with:
-      | G1 | 2 | Marker one G1 comment |
-    And I press "Save and finalise"
-    And I click on "Add mark" "link" in the "[data-behat-markstage='2']" "css_element"
-    And I grade by filling the marking guide with:
-      | G1 | 1 | Marker two G1 comment |
-    And I press "Save and finalise"
     When I follow "Agree marking"
     Then I should see "Marker one G1 comment"
     And I should not see "Copy to agreed"

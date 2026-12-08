@@ -235,10 +235,48 @@ class mod_coursework_generator extends testing_module_generator {
             $feedback->finalised = 1;
         }
 
+        $advancedgrading = $feedback->advancedgrading ?? null;
+        unset($feedback->advancedgrading);
+
         $feedback = feedback::create($feedback);
         $feedback->save();
 
+        if (!empty($advancedgrading)) {
+            $this->fill_advanced_grading($feedback, $advancedgrading);
+        }
+
         return $feedback;
+    }
+
+    /**
+     * Fill in the coursework's rubric or marking guide for a feedback, as a marker would, and set its grade.
+     *
+     * @param feedback $feedback A saved feedback.
+     * @param array $values Keyed by criterion (rubric criterion description or marking guide criterion name),
+     *     each an array with 'score' (rubric level points or marking guide mark) and optionally 'remark'.
+     * @return void
+     */
+    public function fill_advanced_grading(feedback $feedback, array $values): void {
+        $controller = $feedback->get_coursework()->get_advanced_grading_active_controller();
+        if (!$controller) {
+            throw new coding_exception('The coursework does not use a rubric or marking guide');
+        }
+
+        foreach ($values as $criterion => $value) {
+            $values[$criterion] = [
+                'score' => $value['score'],
+                'remark' => $value['remark'] ?? '',
+            ];
+        }
+
+        // The controller class is gradingform_<method>_controller, and the method's generator is gradingform_<method>.
+        $component = preg_replace('/_controller$/', '', get_class($controller));
+        $formdata = testing_util::get_data_generator()->get_plugin_generator($component)
+            ->get_submitted_form_data($controller, $feedback->id, $values);
+
+        $instance = $controller->get_or_create_instance(0, $feedback->assessorid, $feedback->id);
+        $feedback->grade = $instance->submit_and_get_grade($formdata, $feedback->id);
+        $feedback->save();
     }
 
     /**

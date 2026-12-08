@@ -93,6 +93,36 @@ class behat_mod_coursework_generator extends behat_generator_base {
         ];
     }
 
+    /**
+     * Turn the advancedgrading column of a feedback into criterion values for the data generator.
+     *
+     * The column lists one criterion per line or per ';', each as 'criterion: score: remark'
+     * (the remark is optional), for example 'G1: 2: Good work; G2: 8'.
+     *
+     * @param array $data
+     * @return array
+     */
+    protected function preprocess_feedback(array $data): array {
+        if (!isset($data['advancedgrading'])) {
+            return $data;
+        }
+
+        $values = [];
+        foreach (preg_split('/\s*[;\n]\s*/', trim($data['advancedgrading'])) as $item) {
+            if ($item === '') {
+                continue;
+            }
+            $parts = array_map('trim', explode(':', $item, 3));
+            if (count($parts) < 2) {
+                throw new coding_exception("Advanced grading value '$item' should be 'criterion: score: remark'");
+            }
+            $values[$parts[0]] = ['score' => $parts[1], 'remark' => $parts[2] ?? ''];
+        }
+        $data['advancedgrading'] = $values;
+
+        return $data;
+    }
+
     protected function get_createdby_id(string $createdby): int {
         if ($user = \core_user::get_user_by_username($createdby)) {
             return $user->id;

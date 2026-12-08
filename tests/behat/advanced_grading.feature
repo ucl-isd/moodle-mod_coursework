@@ -29,15 +29,14 @@ Feature: Advanced rubric grade visibility
 
   @javascript
   Scenario: Teacher sees the rubric total when the teacher score option is enabled
-    Given I am on the "Coursework" "coursework activity" page logged in as "admin"
+    Given the following "mod_coursework > feedbacks" exist:
+      | allocatable | coursework | assessor | stageidentifier | advancedgrading               |
+      | student1    | Coursework | teacher1 | assessor_1      | first criterion: 3: Very good |
+    And I am on the "Coursework" "coursework activity" page logged in as "admin"
     And I go to "Coursework" advanced grading definition page
     And I set the field "Display points for each level during evaluation" to "1"
     And I press "Save"
     And I am on the "Coursework" "coursework activity" page logged in as "teacher1"
-    When I click on "Add mark" "link" in the "student1" "table_row"
-    And I grade by filling the rubric with:
-      | first criterion | 3 | Very good |
-    And I press "Save and finalise"
     And I click on "100" "link" in the "student student1" "table_row"
     Then I should see "Mark:"
     And I should see "3" in the ".total-score-text" "css_element"
@@ -45,11 +44,9 @@ Feature: Advanced rubric grade visibility
 
   @javascript
   Scenario: Teacher does not see the rubric total when the teacher score option is disabled
-    Given I am on the "Coursework" "coursework activity" page logged in as "teacher1"
-    When I click on "Add mark" "link" in the "student1" "table_row"
-    And I grade by filling the rubric with:
-      | first criterion | 3 | Very good |
-    And I press "Save and finalise"
+    Given the following "mod_coursework > feedbacks" exist:
+      | allocatable | coursework | assessor | stageidentifier | advancedgrading               |
+      | student1    | Coursework | teacher1 | assessor_1      | first criterion: 3: Very good |
     And I am on the "Coursework" "coursework activity" page logged in as "admin"
     And I go to "Coursework" advanced grading definition page
     And I set the field "Display points for each level during evaluation" to ""
@@ -61,11 +58,9 @@ Feature: Advanced rubric grade visibility
 
   @javascript
   Scenario: Student sees the rubric total when the student score option is enabled
-    Given I am on the "Coursework" "coursework activity" page logged in as "teacher1"
-    When I click on "Add mark" "link" in the "student1" "table_row"
-    And I grade by filling the rubric with:
-      | first criterion | 3 | Very good |
-    And I press "Save and finalise"
+    Given the following "mod_coursework > feedbacks" exist:
+      | allocatable | coursework | assessor | stageidentifier | advancedgrading               |
+      | student1    | Coursework | teacher1 | assessor_1      | first criterion: 3: Very good |
     And I am on the "Coursework" "coursework activity" page logged in as "admin"
     And I go to "Coursework" advanced grading definition page
     And I set the field "Display points for each level to those being graded" to "1"
@@ -80,11 +75,9 @@ Feature: Advanced rubric grade visibility
 
   @javascript
   Scenario: Student does not see the rubric total when the student score option is disabled
-    Given I am on the "Coursework" "coursework activity" page logged in as "teacher1"
-    When I click on "Add mark" "link" in the "student1" "table_row"
-    And I grade by filling the rubric with:
-      | first criterion | 3 | Very good |
-    And I press "Save and finalise"
+    Given the following "mod_coursework > feedbacks" exist:
+      | allocatable | coursework | assessor | stageidentifier | advancedgrading               |
+      | student1    | Coursework | teacher1 | assessor_1      | first criterion: 3: Very good |
     And I am on the "Coursework" "coursework activity" page logged in as "admin"
     And I go to "Coursework" advanced grading definition page
     And I set the field "Display points for each level to those being graded" to ""

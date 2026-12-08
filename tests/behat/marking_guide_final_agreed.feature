@@ -30,21 +30,14 @@ Feature: Marking guide
       | Criterion name | Description for students | Description for markers | Maximum score |
       | A criteria     | Description for students | Description for markers | 100           |
 
-    And I am on the "Coursework" "coursework activity" page logged in as "admin"
-
-    And I click on "Add mark" "link" in the "[data-behat-markstage='1']" "css_element"
-    And I grade by filling the marking guide with:
-      | A criteria | 6 | Grader one likes it |
-    And I press "Save and finalise"
-
-    And I click on "Add mark" "link" in the "[data-behat-markstage='2']" "css_element"
-    And I grade by filling the marking guide with:
-      | A criteria | 8 | Grader two really likes it |
-    And I press "Save and finalise"
+    And the following "mod_coursework > feedbacks" exist:
+      | allocatable | coursework | assessor | stageidentifier | advancedgrading                           |
+      | student1    | Coursework | teacher1 | assessor_1      | A criteria: 6: Grader one likes it        |
+      | student1    | Coursework | teacher2 | assessor_2      | A criteria: 8: Grader two really likes it |
 
   @javascript
   Scenario: Submit final stage as marking guide and verify required grade validation.
-    Given I am on the "Coursework" "coursework activity" page
+    Given I am on the "Coursework" "coursework activity" page logged in as "admin"
     And I follow "Agree marking"
     Then the field "A criteria criterion remark" matches value ""
 
@@ -72,7 +65,7 @@ Feature: Marking guide
 
   @javascript
   Scenario: Submit final stage as simple direct grading.
-    Given I am on the "Coursework" "coursework activity" page
+    Given I am on the "Coursework" "coursework activity" page logged in as "admin"
     And I navigate to "Settings" in current page administration
     And I set the field "finalstagegrading" to "1"
     And I press "Save and display"

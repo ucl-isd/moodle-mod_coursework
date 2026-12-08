@@ -60,12 +60,9 @@ Feature: Automatic agreement should work where an initial advanced grading strat
   # An advanced method throughout the whole process, should not be auto calculated.
   @javascript
   Scenario: Automatic grade calculation should not happen if advanced grading method is used throughout.
-    Given I am on the "CW1" "coursework activity" page logged in as "teacher1"
-    And I click on "Add mark" "link" in the "[data-behat-markstage='1']" "css_element"
-    And I grade by filling the rubric with:
-      | C1 | 3 | Criterion comment |
-      | C2 | 2 | Criterion comment |
-    And I press "Save and finalise"
+    Given the following "mod_coursework > feedbacks" exist:
+      | allocatable | coursework | assessor | stageidentifier | advancedgrading                                    |
+      | student1    | CW1        | teacher1 | assessor_1      | C1: 3: Criterion comment; C2: 2: Criterion comment |
     And I am on the "CW1" "coursework activity" page logged in as "teacher2"
     And I click on "Add mark" "link" in the "[data-behat-markstage='2']" "css_element"
     And I grade by filling the rubric with:
@@ -77,12 +74,9 @@ Feature: Automatic agreement should work where an initial advanced grading strat
 
   @javascript
   Scenario: Automatic average grade calculation, when final stage uses a different method.
-    Given I am on the "CW2" "coursework activity" page logged in as "teacher1"
-    And I click on "Add mark" "link" in the "[data-behat-markstage='1']" "css_element"
-    And I grade by filling the rubric with:
-      | C1 | 3 | Criterion comment |
-      | C2 | 2 | Criterion comment |
-    And I press "Save and finalise"
+    Given the following "mod_coursework > feedbacks" exist:
+      | allocatable | coursework | assessor | stageidentifier | advancedgrading                                    |
+      | student1    | CW2        | teacher1 | assessor_1      | C1: 3: Criterion comment; C2: 2: Criterion comment |
     And I am on the "CW2" "coursework activity" page logged in as "teacher2"
     And I click on "Add mark" "link" in the "[data-behat-markstage='2']" "css_element"
     And I grade by filling the rubric with:
@@ -94,12 +88,9 @@ Feature: Automatic agreement should work where an initial advanced grading strat
 
   @javascript
   Scenario: Automatic percentage distance grade calculation, when final stage uses a different method.
-    Given I am on the "CW3" "coursework activity" page logged in as "teacher1"
-    And I click on "Add mark" "link" in the "[data-behat-markstage='1']" "css_element"
-    And I grade by filling the rubric with:
-      | C1 | 3 | Criterion comment |
-      | C2 | 2 | Criterion comment |
-    And I press "Save and finalise"
+    Given the following "mod_coursework > feedbacks" exist:
+      | allocatable | coursework | assessor | stageidentifier | advancedgrading                                    |
+      | student1    | CW3        | teacher1 | assessor_1      | C1: 3: Criterion comment; C2: 2: Criterion comment |
     And I am on the "CW3" "coursework activity" page logged in as "teacher2"
     And I click on "Add mark" "link" in the "[data-behat-markstage='2']" "css_element"
     And I grade by filling the rubric with:
