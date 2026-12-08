@@ -170,7 +170,6 @@ class backup_coursework_activity_structure_step extends backup_activity_structur
                                                      "isfinalgrade",
                                                      "ismoderation",
                                                      "feedbackcommentformat",
-                                                     "markernumber",
                                                      "stageidentifier",
                                                      "finalised",
                                                      "isautomatic",
@@ -428,7 +427,6 @@ class backup_coursework_activity_structure_step extends backup_activity_structur
             // Mark important foreign keys
             $feedback->annotate_ids('user', 'assessorid');
             $feedback->annotate_ids('user', 'lasteditedbyuser');
-            $feedback->annotate_ids('user', 'markernumber');
 
             $submission->annotate_ids('user', 'userid');
             $submission->annotate_ids('user', 'createdby');
@@ -447,6 +445,8 @@ class backup_coursework_activity_structure_step extends backup_activity_structur
 
             $coursework->annotate_files('mod_coursework', 'feedback', null);
             $coursework->annotate_files('mod_coursework', 'submission', null);
+            // PDF annotations are stored by local_pdfjs against the feedback they belong to.
+            $feedback->annotate_files('local_pdfjs', 'pdfannotations', 'id');
         }
 
         $coursework->annotate_ids('grouping', 'grouping_id');

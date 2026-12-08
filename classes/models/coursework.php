@@ -465,7 +465,9 @@ class coursework extends table_base {
         static $enabled;
 
         if (!isset($enabled)) {
-            $enabled = (bool)get_config('mod_coursework', 'enablepdfjs');
+            // Needs local_pdfjs, from the version that keeps annotations in draft areas.
+            $enabled = method_exists(\local_pdfjs\output\pdf::class, 'for_annotating')
+                && get_config('mod_coursework', 'enablepdfjs');
         }
         return $enabled;
     }
@@ -2384,6 +2386,21 @@ class coursework extends table_base {
         personaldeadline::remove_cache($this->id);
     }
     /**
+     * Remove a user's personal deadlines in this coursework.
+     *
+     * @param int $userid
+     */
+    public function remove_personaldeadlines_by_user($userid) {
+        global $DB;
+
+        $DB->delete_records(
+            'coursework_person_deadlines',
+            ['courseworkid' => $this->id, 'allocatabletype' => 'user', 'allocatableid' => $userid]
+        );
+        personaldeadline::remove_cache($this->id);
+    }
+
+    /**
      * Function to Remove all deadline extensions by coursework
      *
      */
@@ -2435,7 +2452,8 @@ class coursework extends table_base {
             }
         }
 
-        if ($this->extensions_enabled()) { // check if coursework allows extensions
+        if ($this->extensions_enabled()) {
+            // check if coursework allows extensions
             // check if extension for this user exists
             $extension = $this->get_allocatable_extension($allocatable);
             if (!empty($extension)) {

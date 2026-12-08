@@ -47,12 +47,79 @@ class mod_coursework_page_renderer extends plugin_renderer_base {
      */
     public function show_feedback_page($feedback) {
         $objectrenderer = $this->get_object_renderer();
-        $this->page->set_title($feedback->get_page_title($feedback->get_submission()));
+        $this->page->set_title($feedback->get_page_title());
         $html = '';
         $html .= $this->output->header();
         $html .= $objectrenderer->render_feedback($feedback);
         $html .= $this->output->footer();
         return $html;
+    }
+
+    /**
+     * Add the submission's first PDF to the template, with the annotator when there is a draft area to annotate in.
+     *
+     * @param stdClass $template
+     * @param submission $submission
+     * @param int|null $annotationsdraftitemid The marker's draft area for annotations, or null to only view the PDF
+     */
+    private function add_pdf_to_model(stdClass $template, submission $submission, ?int $annotationsdraftitemid = null) {
+        $submissionfiles = $submission->get_submission_files();
+
+        if (!$submissionfiles) {
+            return;
+        }
+
+        if (!($file = $submissionfiles->get_first_pdf())) {
+            return;
+        }
+
+        $template->showpdf = true;
+
+        if ($submission->get_coursework()->enablepdfjs()) {
+            $files = $submissionfiles->get_files();
+            if ($annotationsdraftitemid) {
+                // Markers annotate in their own draft area, which is saved with their feedback.
+                $pdf = \local_pdfjs\output\pdf::for_annotating(
+                    $files,
+                    $submission->get_context(),
+                    'mod_coursework',
+                    $annotationsdraftitemid,
+                    'coursework-markingform'
+                );
+            } else {
+                $pdf = \local_pdfjs\output\pdf::for_viewing($files, $submission->get_context(), 'mod_coursework');
+            }
+            $template->pdfannotator = $this->output->render($pdf);
+        } else {
+            $template->pdfintro = get_string('pdfhelp', 'mod_coursework');
+            $template->pdfurl = $this->get_object_renderer()->make_file_url($file);
+        }
+    }
+
+    private function add_feedback_annotations(stdClass $template, submission $submission, $feedbacks = null) {
+        if (!$submission->get_coursework()->enablepdfjs()) {
+            return;
+        }
+
+        $template->feedbackannotators = [];
+
+        foreach ($feedbacks as $feedback) {
+            if (\local_pdfjs\local\lib::fetch_annotations($submission->get_context(), $feedback->id())) {
+                $template->feedbackannotators[] = (object)[
+                    'feedbackid' => $feedback->id,
+                    'label' => $feedback->get_annotationtab_title(),
+                    'annotator' => $this->output->render(\local_pdfjs\output\pdf::for_viewing(
+                        $submission->get_submission_files()->get_files(),
+                        $submission->get_context(),
+                        'mod_coursework',
+                        $feedback->id()
+                    )),
+                ];
+            }
+        }
+
+        // Tabs are only needed when there is more than the submission to choose from.
+        $template->hasfeedbackannotators = !empty($template->feedbackannotators);
     }
 
     /**
@@ -62,7 +129,6 @@ class mod_coursework_page_renderer extends plugin_renderer_base {
      */
     public function show_all_feedback_page(submission $submission) {
         $coursework = $submission->get_coursework();
-        $submissionfiles = $submission->get_submission_files();
         $pagename = get_string('submissionfor', 'coursework', $submission->get_allocatable_name());
         $this->page->set_title($pagename);
 
@@ -70,14 +136,11 @@ class mod_coursework_page_renderer extends plugin_renderer_base {
         $template = new stdClass();
         $template->title = $pagename;
 
-        // PDF or not?
-        if ($submissionfiles && ($file = $submissionfiles->get_first_pdf())) {
-            $template->showpdf = true;
-            $template->pdfurl = $this->get_object_renderer()->make_file_url($file);
-        }
+        $this->add_pdf_to_model($template, $submission);
+        $this->add_feedback_annotations($template, $submission, $submission->get_feedbacks());
 
         // Submission metadata.
-        $template->submission = $this->get_object_renderer()->submission_metadata($submission, $coursework, $submissionfiles);
+        $template->submission = $this->get_object_renderer()->submission_metadata($submission, $coursework);
 
         // Advanced marking.
         $advancedmarking = $coursework->is_using_advanced_grading();
@@ -114,7 +177,7 @@ class mod_coursework_page_renderer extends plugin_renderer_base {
             );
             // If we ARE using a different method at the end, now we need to append that rendered correctly.
             if ($differentfinal && $final) {
-                $template->feedback[] = $objrenderer->render_feedback($final, true);
+                $template->feedback[] = $objrenderer->render_feedback($final, true, true);
             }
         } else {
             // Simple direct grading.
@@ -124,7 +187,7 @@ class mod_coursework_page_renderer extends plugin_renderer_base {
             }
 
             foreach ($previousfeedbacks as $prev) {
-                $template->feedback[] = $objrenderer->render_feedback($prev, true);
+                $template->feedback[] = $objrenderer->render_feedback($prev, true, true);
             }
         }
 
@@ -158,13 +221,23 @@ class mod_coursework_page_renderer extends plugin_renderer_base {
      * @return string
      * @throws \core\exception\coding_exception
      */
-    public function show_viewpdf_page($submission) {
+    public function show_viewpdf_page(submission $submission): string {
         $this->page->set_pagelayout('popup');
 
-        $html = '';
-        $objectrenderer = $this->get_object_renderer();
-        $html .= $this->output->header();
-        $html .= $objectrenderer->render_viewpdf($submission);
+        $html = $this->output->header();
+
+        if (!$submission->get_coursework()->enablepdfjs()) {
+            throw new \core\exception\coding_exception(
+                'Cannot show show_viewpdf_page without pdfjs present and enabled'
+            );
+        }
+
+        $html .= $this->output->render(\local_pdfjs\output\pdf::for_viewing(
+            $submission->get_submission_files()->get_files(),
+            $submission->get_context(),
+            'mod_coursework'
+        ));
+
         $html .= $this->output->footer();
         return $html;
     }
@@ -198,17 +271,14 @@ class mod_coursework_page_renderer extends plugin_renderer_base {
         $model->allocatablename = $submission->get_allocatable_name();
         $model->feedbacks = [];
 
-        $submissionfiles = $submission->get_submission_files();
-        if ($submissionfiles && ($file = $submissionfiles->get_first_pdf())) {
-            $model->showpdf = true;
-            $model->pdfurl = $this->get_object_renderer()->make_file_url($file);
-        }
+        $this->add_pdf_to_model($model, $submission);
+        $this->add_feedback_annotations($model, $submission, $submission->get_assessor_feedbacks());
 
         // Submission metadata.
-        $model->submission = $this->get_object_renderer()->submission_metadata($submission, $moderatoragreement->get_coursework(), $submissionfiles);
+        $model->submission = $this->get_object_renderer()->submission_metadata($submission, $moderatoragreement->get_coursework());
 
         foreach ($submission->get_assessor_feedbacks() as $feedback) {
-            $model->feedbacks[] = $this->get_object_renderer()->get_feedback_model($feedback, false);
+            $model->feedbacks[] = $this->get_object_renderer()->get_feedback_model($feedback, true);
         }
 
         if ($moderatoragreement->moderatorid !== $USER->id) {
@@ -358,7 +428,6 @@ class mod_coursework_page_renderer extends plugin_renderer_base {
     public function edit_feedback_page(feedback $feedback, assessor_feedback_mform $simpleform) {
         $coursework = $feedback->get_coursework();
         $submission = $feedback->get_submission();
-        $submissionfiles = $submission->get_submission_files();
         $pagename = get_string('submissionfor', 'coursework', $submission->get_allocatable_name());
         $this->page->set_title($pagename);
 
@@ -366,15 +435,10 @@ class mod_coursework_page_renderer extends plugin_renderer_base {
         $template = new stdClass();
         $template->title = $pagename;
 
-        // PDF or not?
-        if ($submissionfiles && ($file = $submissionfiles->get_first_pdf())) {
-            $template->showpdf = true;
-            $template->pdfintro = get_string('pdfhelp', 'mod_coursework');
-            $template->pdfurl = $this->get_object_renderer()->make_file_url($file);
-        }
+        $this->add_pdf_to_model($template, $submission, $simpleform->get_annotations_draftitemid());
 
         // Submission metadata.
-        $template->submission = $this->get_object_renderer()->submission_metadata($submission, $coursework, $submissionfiles);
+        $template->submission = $this->get_object_renderer()->submission_metadata($submission, $coursework);
 
         // Advanced marking.
         $advancedmarking = $coursework->is_using_advanced_grading();
@@ -402,10 +466,15 @@ class mod_coursework_page_renderer extends plugin_renderer_base {
                     $renderedlist = [];
                     $objrenderer = new mod_coursework_object_renderer($this->page, $this->target);
                     foreach ($previousfeedbacks as $prev) {
-                        $renderedlist[] = $objrenderer->render_feedback($prev, false);
+                        $renderedlist[] = $objrenderer->render_feedback($prev, false, true);
                     }
                     $template->previousfeedback = implode('', $renderedlist);
                 }
+
+                $template->mainanotatoreditable = true;
+                $template->submissionlabel = get_string('agreeannotations', 'mod_coursework');
+
+                $this->add_feedback_annotations($template, $submission, $previousfeedbacks);
             }
         }
 
@@ -467,7 +536,7 @@ class mod_coursework_page_renderer extends plugin_renderer_base {
                 $markerobj = new stdClass();
                 $markerobj->label = ($feedback->stageidentifier == 'final_agreed_1') ?
                     get_string('agreedmark', 'mod_coursework') :
-                    get_string('marker', 'mod_coursework') . " " . $feedback->get_assessor_stage_no();
+                    get_string('marker', 'mod_coursework') . " " . feedback::get_assessor_stage_no($feedback->stageidentifier);
                 $markerobj->fillings = $filling['criteria'] ?? [];
                 $markerobj->stage = $feedback->stageidentifier;
                 if ($files = $feedback->get_feedback_files()) {
@@ -475,7 +544,7 @@ class mod_coursework_page_renderer extends plugin_renderer_base {
                     $markerobj->feedbackfileshtml = $objrenderer->render_feedback_files(new mod_coursework_feedback_files($files));
                 }
                 $markerobj->feedbackcomment = format_text($feedback->feedbackcomment, $feedback->feedbackcommentformat);
-                $markersdata[(int)$feedback->get_assessor_stage_no()] = $markerobj;
+                $markersdata[(int)feedback::get_assessor_stage_no($feedback->stageidentifier)] = $markerobj;
             }
         }
 
@@ -787,6 +856,42 @@ class mod_coursework_page_renderer extends plugin_renderer_base {
     }
 
     /**
+     * Ask the uploader to confirm granting the marker role to teaching staff listed in an allocations file.
+     *
+     * @param stdClass[] $users users who need the marker role.
+     * @param string $rolename name of the role that will be assigned.
+     * @param moodle_url $confirmurl posts the confirmation.
+     * @param moodle_url $cancelurl returns to the upload form.
+     * @return string
+     */
+    public function confirm_marker_role_assignment(
+        array $users,
+        string $rolename,
+        moodle_url $confirmurl,
+        moodle_url $cancelurl,
+    ): string {
+        $identifier = get_config('mod_coursework', 'allocation_identifier');
+        $items = array_map(
+            fn(stdClass $user): string => s(fullname($user) . ' (' . $user->$identifier . ')'),
+            $users,
+        );
+        $message = html_writer::tag('p', get_string('markerroleconfirmintro', 'mod_coursework', s($rolename)))
+            . html_writer::alist($items)
+            . html_writer::tag('p', get_string('markerroleconfirmquestion', 'mod_coursework', s($rolename)));
+
+        $continue = new single_button(
+            $confirmurl,
+            get_string('markerroleconfirm', 'mod_coursework'),
+            'post',
+            single_button::BUTTON_PRIMARY,
+        );
+
+        return $this->output->header()
+            . $this->output->confirm($message, $continue, $cancelurl)
+            . $this->output->footer();
+    }
+
+    /**
      * Information about upload results, errors etc
      *
      * @param $processingresults
@@ -936,9 +1041,11 @@ class mod_coursework_page_renderer extends plugin_renderer_base {
 
             $submitted = '';
             $timedue = ($coursework->deadline) ? date('l, d F Y, h:i A', $coursework->deadline) : "No deadline";
-            if ($coursework->can_grade()) { // teachers
+            if ($coursework->can_grade()) {
+                // teachers
                 $submitted = count($coursework->get_all_submissions());
-            } else if ($coursework->can_submit()) { // Students
+            } else if ($coursework->can_submit()) {
+                // Students
                 if ($coursework->usegroups) {
                     $allocatable = $coursework->get_coursework_group_from_user_id($USER->id);
                 } else {
@@ -953,7 +1060,8 @@ class mod_coursework_page_renderer extends plugin_renderer_base {
                     } else {
                         $submitted = get_string('statusnotsubmitted', 'coursework');
                     }
-                } else { // message that student is not in the group
+                } else {
+                    // message that student is not in the group
                     $submitted = "Not in group, can't submit";
                 }
             }
@@ -992,12 +1100,12 @@ class mod_coursework_page_renderer extends plugin_renderer_base {
 
         switch ($submission->get_state(true)) {
             case submission::NOT_SUBMITTED:
-                $template->submission->badge = 'warning';
+                $template->submission->badge = 'bg-warning text-dark';
                 $template->submission->status = get_string('statusnotsubmitted', 'mod_coursework');
                 break;
 
             case submission::SUBMITTED:
-                $template->submission->badge = 'warning';
+                $template->submission->badge = 'bg-warning text-dark';
 
                 if ($submission->get_coursework()->allowearlyfinalisation) {
                     $template->submission->status = get_string('statusnotsubmitted', 'mod_coursework');
@@ -1008,20 +1116,20 @@ class mod_coursework_page_renderer extends plugin_renderer_base {
                 break;
 
             case submission::FINALISED:
-                $template->submission->badge = 'warning';
+                $template->submission->badge = 'bg-warning text-dark';
                 $template->submission->status = get_string('submitted', 'mod_coursework');
                 break;
 
             case submission::PARTIALLY_GRADED:
             case submission::FULLY_GRADED:
             case submission::FINAL_GRADED:
-                $template->submission->badge = 'warning';
+                $template->submission->badge = 'bg-warning text-dark';
                 $template->submission->status = get_string('statusinmarking', 'mod_coursework');
 
                 break;
 
             case submission::PUBLISHED:
-                $template->submission->badge = 'success';
+                $template->submission->badge = 'bg-success text-white';
                 $template->submission->status = get_string('statusreleased', 'mod_coursework');
                 break;
         }

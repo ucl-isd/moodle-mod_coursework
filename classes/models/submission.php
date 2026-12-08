@@ -32,7 +32,6 @@ use dml_exception;
 use dml_missing_record_exception;
 use dml_multiple_records_exception;
 use exception;
-use file_storage;
 use html_writer;
 use mod_coursework\ability;
 use mod_coursework\allocation\allocatable;
@@ -435,23 +434,6 @@ class submission extends table_base implements renderable {
         return new submission_files([], $this);
     }
 
-    public function get_file_annotations() {
-        global $USER;
-
-        $fs = new file_storage();
-
-        $annotatedfiles = [];
-        $files = $fs->get_area_files($this->get_context_id(), 'mod_coursework', 'submissionannotations', $this->id);
-        foreach ($files as $file) {
-            if ($file->get_userid() !== $USER->id) {
-                continue;
-            }
-            $annotatedfiles[$file->get_source()] = $file;
-        }
-
-        return $annotatedfiles;
-    }
-
     /**
      * @return stored_file|null
      */
@@ -512,10 +494,15 @@ class submission extends table_base implements renderable {
 
         // Get all other feedbacks whose stageidentifier is not "final_agreed_1"
         // In case of loops, we would like empty array instead of false.
-        return feedback::get_cached_objects(
+        $feedbacks = feedback::get_cached_objects(
             $this->courseworkid,
             ['submissionid' => $this->id, 'stageidentifier_index' => 'others']
         );
+
+        // Sort by stage identifier ascending (natural order so assessor_10 follows assessor_9), preserving keys.
+        uasort($feedbacks, fn($a, $b) => strnatcmp($a->stageidentifier, $b->stageidentifier));
+
+        return $feedbacks;
     }
 
     /**
@@ -623,7 +610,18 @@ class submission extends table_base implements renderable {
                 ['allocatableid' => $allocatable->id(), 'allocatabletype' => $allocatable->type()]
             );
 
-            if ($includedinsample) {
+            // Agreed feedback always takes priority if it exists, e.g. where several markers marked the
+            // submission before sampling was enabled, so it was agreed without being in the sample.
+            $agreedfeedbackexists = feedback::cached_objects_exist(
+                $coursework->id,
+                ['submissionid' => $this->id, 'stageidentifier' => 'final_agreed_1']
+            );
+
+            // If markers beyond the first stage have already marked this submission (e.g. it was double
+            // marked before sampling was enabled), it still needs agreeing even though it is not in the sample.
+            $laterstagemarked = !empty(array_diff($this->get_assessor_stage_identifiers(), ['assessor_1']));
+
+            if ($includedinsample || $agreedfeedbackexists || $laterstagemarked) {
                 return 'final_agreed_1';
             } else {
                 return 'assessor_1';
@@ -938,9 +936,9 @@ class submission extends table_base implements renderable {
                 break;
 
             case self::FINAL_GRADED:
-                $spanfinalgraded = '<span class="badge badge-warning">' . get_string('statusfinalmarked', 'coursework') . '</span>';
+                $spanfinalgraded = '<span class="badge bg-warning text-dark">' . get_string('statusfinalmarked', 'coursework') . '</span>';
 
-                $spanfinalgradedsingle = '<span class="badge badge-warning">' . get_string('statusfinalmarkedsingle', 'coursework') . '</span>';
+                $spanfinalgradedsingle = '<span class="badge bg-warning text-dark">' . get_string('statusfinalmarkedsingle', 'coursework') . '</span>';
 
                 $statustext = $this->has_multiple_markers() && $this->sampled_feedback_exists() ? $spanfinalgraded : $spanfinalgradedsingle;
                 if ($this->editable_final_feedback_exist()) {
@@ -949,7 +947,7 @@ class submission extends table_base implements renderable {
                 break;
 
             case self::PUBLISHED:
-                $statustext = '<span class="badge badge-success">' . get_string('statusreleased', 'coursework') . '</span>';
+                $statustext = '<span class="badge bg-success text-white">' . get_string('statusreleased', 'coursework') . '</span>';
                 break;
         }
 
@@ -1157,7 +1155,8 @@ class submission extends table_base implements renderable {
         // check if submission has personal deadline
         if ($this->get_coursework()->personaldeadlineenabled) {
             $deadline = $this->submission_personaldeadline();
-        } else { // if not, use coursework default deadline
+        } else {
+            // if not, use coursework default deadline
             $deadline = $this->get_coursework()->get_deadline();
         }
 
@@ -1300,14 +1299,29 @@ class submission extends table_base implements renderable {
     public function max_number_of_feedbacks(): int {
         if ($this->get_coursework()->sampling_enabled()) {
             $allocatable = $this->get_allocatable();
-            return assessment_set_membership::membership_count(
+            $expected = assessment_set_membership::membership_count(
                 $this->get_coursework()->id(),
                 $allocatable->type(),
                 $allocatable->id()
             ) + 1;  // We add one as by default 1st stage is always marked.
+
+            // Stages already marked still count, e.g. if the submission was marked by several markers
+            // before sampling was enabled, so it is not in the sample.
+            return max($expected, count($this->get_assessor_stage_identifiers()));
         } else {
             return $this->get_coursework()->get_max_markers();
         }
+    }
+
+    /**
+     * Get the assessor stage identifiers (assessor_1, assessor_2, etc.) that have feedback for this submission,
+     * including drafts.
+     *
+     * @return string[]
+     */
+    private function get_assessor_stage_identifiers(): array {
+        $stageidentifiers = array_map(fn($feedback) => $feedback->stageidentifier, $this->get_assessor_feedbacks());
+        return array_values(array_filter($stageidentifiers, fn($stage) => str_starts_with($stage, 'assessor_')));
     }
 
     /**

@@ -34,6 +34,7 @@ use mod_coursework\models\feedback;
 use mod_coursework\models\submission;
 use mod_coursework\render_helpers\grading_report\data\grading_report_notifier;
 use mod_coursework\stages\final_agreed;
+use mod_coursework\traits\autoagreement_functions;
 use moodle_url;
 
 defined('MOODLE_INTERNAL' || die());
@@ -51,6 +52,8 @@ require_once($CFG->dirroot . '/mod/coursework/renderer.php');
  *
  */
 class feedback_controller extends controller_base {
+    use autoagreement_functions;
+
     /**
      * @var feedback
      */
@@ -143,8 +146,7 @@ class feedback_controller extends controller_base {
             return false;
         }
 
-        $renderer = $this->get_page_renderer();
-        echo $renderer->show_viewpdf_page($submission);
+        echo $this->get_page_renderer()->show_viewpdf_page($submission);
     }
 
     /**
@@ -153,7 +155,7 @@ class feedback_controller extends controller_base {
      * @throws \moodle_exception
      */
     public function new_feedback() {
-        global $PAGE, $USER, $DB;
+        global $PAGE, $USER;
 
         $teacherfeedback = new feedback();
         $teacherfeedback->submissionid = $this->params['submissionid'];
@@ -201,19 +203,10 @@ class feedback_controller extends controller_base {
 
         // auto-populate Agreed Feedback with comments from initial marking
         if ($coursework && $coursework->autopopulatefeedbackcomment_enabled() && $teacherfeedback->stageidentifier == 'final_agreed_1') {
-            // get all initial stages feedbacks for this submission
-            $initialfeedbacks = $DB->get_records('coursework_feedbacks', ['submissionid' => $teacherfeedback->submissionid]);
-
-            $count = 1;
-            $feedbackcomments = [];
-            // put all initial feedbacks together for the comment field
-            foreach ($initialfeedbacks as $initialfeedback) {
-                $feedbackcomments[] = get_string('markercomments', 'mod_coursework', $count) . $initialfeedback->feedbackcomment;
-                $count++;
-            }
-
-            $teacherfeedback->feedbackcomment = ['text' => implode('<br/>', $feedbackcomments)];
+            $teacherfeedback->feedbackcomment = ['text' => $this->feedback_comments($teacherfeedback->submissionid)];
         }
+
+        $this->prepare_annotations_draft($teacherfeedback);
 
         $submiturl = $this->get_router()->get_path('create feedback', ['feedback' => $teacherfeedback]);
         $simpleform = new assessor_feedback_mform($submiturl, ['feedback' => $teacherfeedback]);
@@ -266,12 +259,47 @@ class feedback_controller extends controller_base {
             $teacherfeedback->id
         );
 
+        $this->prepare_annotations_draft($teacherfeedback);
+
         $submiturl = $this->get_router()->get_path('update feedback', ['feedback' => $teacherfeedback]);
         $simpleform = new assessor_feedback_mform($submiturl, ['feedback' => $teacherfeedback]);
         $simpleform->set_data($teacherfeedback);
 
         $renderer = $this->get_page_renderer();
         $renderer->edit_feedback_page($teacherfeedback, $simpleform);
+    }
+
+    /**
+     * Give the marker their own draft area for PDF annotations, holding the feedback's saved annotations if it has any.
+     *
+     * @param feedback $feedback
+     */
+    private function prepare_annotations_draft(feedback $feedback): void {
+        if (!$this->coursework->enablepdfjs()) {
+            return;
+        }
+
+        // Carry on with the submitted draft if the form is being shown again, e.g. after a validation error.
+        $feedback->pdfannotations = file_get_submitted_draft_itemid('pdfannotations') ?: \local_pdfjs\local\lib::prepare_draft(
+            $this->coursework->get_context(),
+            $feedback->persisted() ? $feedback->id() : null,
+            // Keeps the marker's draft if they come back to the page, whether or not the feedback is saved yet.
+            $feedback->submissionid . '_' . $feedback->stageidentifier
+        );
+    }
+
+    /**
+     * Throw away the marker's draft PDF annotations when they cancel the form.
+     */
+    private function discard_annotations_draft(): void {
+        if (!$this->coursework->enablepdfjs()) {
+            return;
+        }
+
+        $draftitemid = file_get_submitted_draft_itemid('pdfannotations');
+        if ($draftitemid) {
+            \local_pdfjs\local\lib::discard_draft($draftitemid);
+        }
     }
 
     /**
@@ -322,6 +350,7 @@ class feedback_controller extends controller_base {
 
         $notifier = new grading_report_notifier($teacherfeedback->get_coursework());
         if ($form->is_cancelled()) {
+            $this->discard_annotations_draft();
             $notifier->redirect_and_notify(
                 $submission->id(),
                 get_string('cancelled'),
@@ -341,7 +370,8 @@ class feedback_controller extends controller_base {
 
             $form->save_feedback_files();
 
-            if ($submission->is_published()) { // Keep the gradebook updated
+            if ($submission->is_published()) {
+                // Keep the gradebook updated
                 $this->coursework->grade_changed_event();
                 $submission->publish();
             }
@@ -429,6 +459,7 @@ class feedback_controller extends controller_base {
         $submission = $teacherfeedback->get_submission();
 
         if ($form->is_cancelled()) {
+            $this->discard_annotations_draft();
             $notifier->redirect_and_notify(
                 $submission->id(),
                 get_string('cancelled'),
@@ -446,7 +477,8 @@ class feedback_controller extends controller_base {
 
             $this->try_auto_feedback_creation($teacherfeedback->get_submission());
 
-            if ($teacherfeedback->get_submission()->is_published()) { // Keep the gradebook updated
+            if ($teacherfeedback->get_submission()->is_published()) {
+                // Keep the gradebook updated
                 $this->coursework->grade_changed_event();
                 $teacherfeedback->get_submission()->publish();
             }

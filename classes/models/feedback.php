@@ -148,12 +148,6 @@ class feedback extends table_base {
     public $entryid;
 
     /**
-     * @var int tells us what number this feedback was so we can easily link the feedback table to submissions for
-     * generating reports.
-     */
-    public $markernumber;
-
-    /**
      * @var stdClass
      */
     public $assessor;
@@ -181,10 +175,10 @@ class feedback extends table_base {
     /**
      * @return string
      */
-    public function get_assessor_stage_no() {
+    public static function get_assessor_stage_no(string $stageidentifier) {
         $no = '';
-        if (str_starts_with($this->stageidentifier, 'assessor_')) {
-            $no = substr($this->stageidentifier, -1);
+        if (str_starts_with($stageidentifier, 'assessor_')) {
+            $no = substr($stageidentifier, -1);
         }
         return $no;
     }
@@ -262,28 +256,12 @@ class feedback extends table_base {
 
     /**
      * Makes sure we have the correct user recorded as having edited it. Timemodified is dealt
-     * with by the parent. We also need to make sure than when a new feedback is saved, we end up getting the marker number
-     * which is next up from the last one.
+     * with by the parent.
      */
     public function pre_save_hook() {
-
-        global $USER, $DB;
+        global $USER;
         if (!isset($this->lasteditedbyuser)) {
             $this->lasteditedbyuser = $USER->id;
-        }
-
-        if ($this->ismoderation == 0 && $this->isfinalgrade == 0 && empty($this->id)) {
-            $sql = 'SELECT MAX(feedbacks.markernumber)
-                      FROM {coursework_feedbacks} feedbacks
-                     WHERE feedbacks.submissionid = :subid';
-            $params = ['subid' => $this->submissionid];
-            $maxmarkernumber = $DB->get_field_sql($sql, $params);
-
-            if (empty($maxmarkernumber)) {
-                $maxmarkernumber = 0;
-            }
-
-            $this->markernumber = $maxmarkernumber + 1;
         }
     }
 
@@ -493,6 +471,13 @@ class feedback extends table_base {
     protected function after_destroy() {
         $courseworkid = $this->get_submission()->courseworkid;
         self::remove_cache($courseworkid);
+
+        if (class_exists('local_pdfjs\local\lib')) {
+            \local_pdfjs\local\lib::remove_annotations(
+                $this->get_coursework()->get_context(),
+                $this->id
+            );
+        }
     }
 
     /**
@@ -589,14 +574,14 @@ class feedback extends table_base {
      * @param submission $submission Submission object.
      * @return string
      */
-    public function get_page_title(submission $submission): string {
-        $studentname = $submission->get_allocatable_name();
+    public function get_page_title(): string {
+        $studentname = $this->get_submission()->get_allocatable_name();
         if ($this->is_agreed_grade()) {
             return get_string('finalfeedback', 'mod_coursework', $studentname);
         } else if ($this->is_moderation()) {
             return get_string('moderatorfeedback', 'mod_coursework', $studentname);
         } else {
-            $stage = $this->get_assessor_stage_no();
+            $stage = static::get_assessor_stage_no($this->stageidentifier);
             return get_string('componentfeedback', 'mod_coursework', [
                 'stage' => $stage,
                 'student' => $studentname,
@@ -610,5 +595,23 @@ class feedback extends table_base {
      */
     public function is_finalised(): bool {
         return (int) $this->finalised === 1;
+    }
+
+    /**
+     * Get the annotation tab title, depending on stage of feedback.
+     *
+     * @return string
+     */
+    public function get_annotationtab_title(): string {
+        if ($this->is_agreed_grade()) {
+            return get_string('annotationsfinalfeedback', 'mod_coursework');
+        } else if ($this->is_moderation()) {
+            return get_string('annotationsmoderatorfeedback', 'mod_coursework');
+        } else {
+            $stage = static::get_assessor_stage_no($this->stageidentifier);
+            return get_string('annotationscomponentfeedback', 'mod_coursework', [
+                'stage' => $stage,
+            ]);
+        }
     }
 }

@@ -37,6 +37,7 @@ namespace mod_coursework;
 use mod_coursework\models\assessment_set_membership;
 use mod_coursework\models\submission;
 use mod_coursework\render_helpers\grading_report\data\marking_cell_data;
+use mod_coursework\stages\final_agreed;
 
 /**
  * CTP-6337 - Tests for agree/release behaviour when sampling is enabled.
@@ -202,9 +203,127 @@ final class sampling_agree_test extends \advanced_testcase {
     }
 
     /**
+     * The agreed feedback must be used as the final feedback, not the first marker's feedback.
+     *
+     * @covers \mod_coursework\models\submission::get_final_stage_identifier
+     * @covers \mod_coursework\models\submission::get_final_feedback
+     * @covers \mod_coursework\models\submission::get_final_grade
+     */
+    public function test_agreed_feedback_prioritised_when_not_in_sample(): void {
+        $this->create_a_student();
+        $submission = $this->create_finalised_submission_with_two_marks($this->student, 50, 70);
+        $agreedfeedback = $this->get_coursework_generator()->create_feedback((object)[
+            'submissionid'    => $submission->id,
+            'assessorid'      => $this->teacher->id,
+            'stageidentifier' => 'final_agreed_1',
+            'grade'           => 60,
+            'isfinalgrade'    => 1,
+            'ismoderation'    => 0,
+            'finalised'       => 1,
+        ]);
+
+        $submission = submission::get_from_id($submission->id);
+
+        $this->assertEquals('final_agreed_1', $submission->get_final_stage_identifier());
+        $this->assertEquals($agreedfeedback->id, $submission->get_final_feedback()->id);
+        $this->assertEquals(60, $submission->get_final_grade());
+    }
+
+    /**
+     * Double marking without sampling, both markers mark, then switched to three markers with sampling,
+     * marks are agreed and released.
+     *
+     * @covers \mod_coursework\models\submission::publish
+     */
+    public function test_agreed_grade_released_to_gradebook_when_sampling_enabled_after_marking(): void {
+        global $DB;
+
+        $generator = $this->get_coursework_generator();
+
+        $coursework = $this->create_a_coursework([
+            'numberofmarkers'   => 2,
+            'samplingenabled'   => 0,
+            'allocationenabled' => 1,
+            'assessorallocationstrategy' => 'none',
+            'grade'             => 100,
+        ]);
+
+        $this->create_a_student();
+        $this->create_another_student();
+
+        // Assign the 2 teachers to student 1.
+        $generator->create_allocation([
+            'courseworkid' => $coursework->id,
+            'allocatableid' => $this->student->id,
+            'allocatabletype' => 'user',
+            'assessorid' => $this->teacher->id,
+            'stageidentifier' => 'assessor_1',
+        ]);
+
+        $generator->create_allocation([
+            'courseworkid' => $coursework->id,
+            'allocatableid' => $this->student->id,
+            'allocatabletype' => 'user',
+            'assessorid' => $this->otherteacher->id,
+            'stageidentifier' => 'assessor_2',
+        ]);
+
+        // Create a submission marked by 2 markers for the first student.
+        $submission = $this->create_finalised_submission_with_two_marks($this->student, 50, 70);
+
+        // Now update the coursework to be 3 markers, with sampling on.
+        $this->coursework->update_attribute('numberofmarkers', 3);
+        $this->coursework->update_attribute('samplingenabled', 1);
+
+        // Now add feedback and agreed feedback for the other student.
+        $submission2 = $this->create_finalised_submission_with_one_mark($this->otherstudent, 60);
+        $generator->create_feedback((object)[
+            'submissionid'    => $submission2->id,
+            'assessorid'      => $this->teacher->id,
+            'stageidentifier' => final_agreed::STAGE_FINAL_AGREED_1,
+            'grade'           => 61,
+            'finalised'       => 1,
+        ]);
+
+        // Count the number of submissions whose grades can be released. It should be 1.
+        $releasable = $coursework->get_submissions_to_publish();
+
+        $this->assertCount(1, $releasable);
+        $this->assertEquals($this->otherstudent->id, reset($releasable)->allocatableid);
+
+        // Publish them.
+        $coursework->publish_grades();
+
+        $gradeitem = $DB->get_record(
+            'grade_items',
+            ['itemtype' => 'mod', 'itemmodule' => 'coursework', 'iteminstance' => $this->coursework->id],
+        );
+        $grade = $DB->get_record('grade_grades', ['itemid' => $gradeitem->id, 'userid' => $this->otherstudent->id]);
+
+        $this->assertEquals(61, $grade->rawgrade);
+        $this->assertEquals(61, $grade->finalgrade);
+    }
+
+    /**
+     * Submission not in the sample with only the first marker's feedback uses that feedback as final.
+     *
+     * @covers \mod_coursework\models\submission::get_final_stage_identifier
+     * @covers \mod_coursework\models\submission::get_final_grade
+     */
+    public function test_first_marker_feedback_is_final_when_not_in_sample_and_not_agreed(): void {
+        $this->create_a_student();
+        $submission = $this->create_finalised_submission_with_one_mark($this->student, 50);
+
+        $submission = submission::get_from_id($submission->id);
+
+        $this->assertEquals('assessor_1', $submission->get_final_stage_identifier());
+        $this->assertEquals(50, $submission->get_final_grade());
+    }
+
+    /**
      * Create a finalised submission for the given student and add two finalised marker feedbacks
      */
-    private function create_finalised_submission_with_two_marks(models\user $student, int $grade1, int $grade2): void {
+    private function create_finalised_submission_with_two_marks(models\user $student, int $grade1, int $grade2): object {
 
         $submission = $this->get_coursework_generator()->create_submission(
             (object) [
@@ -235,6 +354,7 @@ final class sampling_agree_test extends \advanced_testcase {
             'ismoderation'     => 0,
             'finalised'        => 1,
         ]);
+        return $submission;
     }
 
     /**
