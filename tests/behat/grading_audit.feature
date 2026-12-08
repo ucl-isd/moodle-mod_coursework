@@ -1,4 +1,4 @@
-@mod @mod_coursework @mod_coursework_grading_audit @javascript
+@mod @mod_coursework @mod_coursework_grading_audit
 Feature: As a moderator I should be able to see the Grading Audit report with statistics about marks given.
 
   Background:
@@ -42,12 +42,10 @@ Feature: As a moderator I should be able to see the Grading Audit report with st
       | mod/coursework:moderate       | Allow      | manager        | Course       | C1        |
       | mod/coursework:moderate       | Allow      | editingteacher | Course       | C1        |
 
-  Scenario: A moderator can see the Moderation report page
+  Scenario: Only a moderator can see the Moderation report page
     Given I am on the "Coursework-A" "coursework activity" page logged in as "moderator1"
     Then I should see "Moderation report"
-
-  Scenario: A non-moderator cannot see the Moderation report page
-    Given I am on the "Coursework-A" "coursework activity" page logged in as "teacher2"
+    When I am on the "Coursework-A" "coursework activity" page logged in as "teacher2"
     Then I should not see "Moderation report"
 
   Scenario: A moderator can see the grading statistics for the activity
@@ -59,6 +57,7 @@ Feature: As a moderator I should be able to see the Grading Audit report with st
     And I should see "Moderator One" in the "//table[@id='grading-audit-info']//tbody/tr[1]/td[count(//table[@id='grading-audit-info']//th[normalize-space()='Moderators']/preceding-sibling::th)+1]" "xpath_element"
     # The rest of the data is covered under the unit tests, that it should be calculated correctly. So we'll stop here.
 
+  @javascript
   Scenario: A moderator can submit the grading audit appraisal form and if they are a manager they can still edit after finalisation
     Given I am on the "Coursework-A" "coursework activity" page logged in as "moderator1"
     When I follow "Moderation report"
@@ -88,6 +87,7 @@ Feature: As a moderator I should be able to see the Grading Audit report with st
     And I press "Continue"
     And I should see "-" in the "#fitem_id_user" "css_element"
 
+  @javascript
   Scenario: A non-manager should be able to see the read-only view of the appraisal form after it's been finalised
     Given I am on the "Coursework-A" "coursework activity" page logged in as "moderator1"
     When I follow "Moderation report"
