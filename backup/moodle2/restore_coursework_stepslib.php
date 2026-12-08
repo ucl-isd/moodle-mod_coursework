@@ -493,64 +493,10 @@ class restore_coursework_activity_structure_step extends restore_activity_struct
         }
     }
 
-    /**
-     * Point restored PDF annotations at the restored copies of the submission files they annotate.
-     *
-     * Each annotation records the id of the submission file it annotates as its source, and restored
-     * files get new ids. This must run before submission files are renamed, while they still have the
-     * names they were backed up with.
-     */
-    protected function remap_pdf_annotation_sources(): void {
-        global $DB;
-
-        $fs = get_file_storage();
-        $newcontextid = $this->task->get_contextid();
-        $annotations = $fs->get_area_files($newcontextid, 'local_pdfjs', 'pdfannotations', false, 'id', false);
-        if (empty($annotations)) {
-            return;
-        }
-
-        // The backed up submission files, keyed by their old ids.
-        $oldfiles = [];
-        $records = $DB->get_recordset('backup_files_temp', [
-            'backupid' => $this->get_restoreid(),
-            'contextid' => $this->task->get_old_contextid(),
-            'component' => 'mod_coursework',
-            'filearea' => 'submission',
-        ]);
-        foreach ($records as $record) {
-            $oldfile = (object)backup_controller_dbops::decode_backup_temp_info($record->info);
-            $oldfiles[$oldfile->id] = $oldfile;
-        }
-        $records->close();
-
-        foreach ($annotations as $annotation) {
-            $oldfile = $oldfiles[$annotation->get_source()] ?? null;
-            $newsubmissionid = $oldfile ? $this->get_mappingid('coursework_submission', $oldfile->itemid) : false;
-            $newfile = $newsubmissionid ? $fs->get_file(
-                $newcontextid,
-                'mod_coursework',
-                'submission',
-                $newsubmissionid,
-                $oldfile->filepath,
-                $oldfile->filename
-            ) : false;
-
-            if ($newfile) {
-                $annotation->set_source((string)$newfile->get_id());
-            } else {
-                // The annotated file was not restored, so nothing can show these annotations.
-                $annotation->delete();
-            }
-        }
-    }
-
     protected function after_execute() {
         global $DB;
         $this->add_related_files('mod_coursework', 'submission', 'coursework_submission');
         $this->add_related_files('mod_coursework', 'feedback', 'coursework_feedback');
-        $this->add_related_files('local_pdfjs', 'pdfannotations', 'coursework_feedback');
-        $this->remap_pdf_annotation_sources();
 
         // Fixup names
         $fs = get_file_storage();

@@ -365,7 +365,5 @@ if ($ADMIN->fulltree) {
     $settingsheader = new admin_setting_heading('featuresunderdevelopment_header', get_string('featuresunderdevelopment_header', 'mod_coursework'), '');
     $settings->add($settingsheader);
 
-    if (\core\plugin_manager::instance()->get_plugin_info('local_pdfjs') !== null) {
-        $settings->add(new admin_setting_configcheckbox('mod_coursework/enablepdfjs', get_string('enablepdfjs', 'mod_coursework'), '', 0));
-    }
+    $settings->add(new admin_setting_configcheckbox('mod_coursework/enablepdfjs', get_string('enablepdfjs', 'mod_coursework'), '', 0));
 }

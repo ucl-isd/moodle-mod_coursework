@@ -447,8 +447,6 @@ class backup_coursework_activity_structure_step extends backup_activity_structur
 
             $coursework->annotate_files('mod_coursework', 'feedback', null);
             $coursework->annotate_files('mod_coursework', 'submission', null);
-            // PDF annotations are stored by local_pdfjs against the feedback they belong to.
-            $feedback->annotate_files('local_pdfjs', 'pdfannotations', 'id');
         }
 
         $coursework->annotate_ids('grouping', 'grouping_id');

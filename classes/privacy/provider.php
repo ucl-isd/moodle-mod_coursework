@@ -122,7 +122,6 @@ class provider implements core_userlist_provider, metadata_provider, request_plu
         $collection->add_database_table('coursework_mod_set_members', $setmembers, 'privacy:metadata:coursework_mod_set_members');
         $collection->add_database_table('coursework_sample_set_mbrs', $samplesetmbrs, 'privacy:metadata:coursework_sample_set_mbrs');
         $collection->add_user_preference('coursework_guide_enter_percent_grades', 'privacy:metadata:guideenterpercentgrades');
-        $collection->add_subsystem_link('core_files', [], 'privacy:metadata:pdfannotations');
         return $collection;
     }
     /**
@@ -304,14 +303,9 @@ class provider implements core_userlist_provider, metadata_provider, request_plu
                         $coursework->remove_agreements_by_feedback($feedback->id);
                         // remove corresponding file of this feedback
                         $coursework->remove_corresponding_file($context->id, $feedback->id, 'feedback');
-                        self::delete_pdf_annotations($context, $feedback->id);
                     }
                     // Remove all feedbacks for this submission
                     $coursework->remove_feedbacks_by_submission($submission->id);
-                }
-                // Remove any annotations left in this coursework, including those not stored against a feedback.
-                if (class_exists(\local_pdfjs\privacy\provider::class)) {
-                    \local_pdfjs\privacy\provider::delete_annotations_in_context($context);
                 }
                 // Remove all submissions by this coursework
                 $coursework->remove_submissions_by_coursework();
@@ -344,7 +338,6 @@ class provider implements core_userlist_provider, metadata_provider, request_plu
                     $coursework->remove_agreements_by_feedback($feedback->id);
                     // remove corresponding file of this feedback
                     $coursework->remove_corresponding_file($context->id, $feedback->id, 'feedback');
-                    self::delete_pdf_annotations($context, $feedback->id);
                 }
                 // Remove all feedbacks for this submission
                 $coursework->remove_feedbacks_by_submission($submission->id);
@@ -380,7 +373,6 @@ class provider implements core_userlist_provider, metadata_provider, request_plu
                     $coursework->remove_agreements_by_feedback($feedback->id);
                     // remove corresponding file of this feedback
                     $coursework->remove_corresponding_file($context->id, $feedback->id, 'feedback');
-                    self::delete_pdf_annotations($context, $feedback->id);
                 }
                 // Remove all feedbacks for this submission
                 $coursework->remove_feedbacks_by_submission($submission->id);
@@ -495,7 +487,6 @@ class provider implements core_userlist_provider, metadata_provider, request_plu
                 self::export_mod_agreements($feedback->id, $context, $path);
             }
             self::export_feedback_files($context, $feedback->id, $path);
-            self::export_pdf_annotations($context, $feedback, $path);
         }
         // coursework_feedbacks table contains all grading information
         if (!empty($feedbacksdata)) {
@@ -503,37 +494,6 @@ class provider implements core_userlist_provider, metadata_provider, request_plu
                 ->export_data(array_merge($path, [get_string('privacy:feedbackspath', 'mod_coursework')]), (object) $feedbacksdata);
         }
     }
-    /**
-     * Export the PDF annotations a marker made with their feedback.
-     *
-     * @param context $context The coursework context.
-     * @param stdClass $feedback The feedback record.
-     * @param array $currentpath Where to export to within the context.
-     */
-    protected static function export_pdf_annotations(context $context, stdClass $feedback, array $currentpath): void {
-        if (!class_exists(\local_pdfjs\privacy\provider::class)) {
-            return;
-        }
-
-        \local_pdfjs\privacy\provider::export_annotations(
-            $context,
-            $feedback->id,
-            array_merge($currentpath, [get_string('privacy:pdfannotationspath', 'mod_coursework'), $feedback->stageidentifier])
-        );
-    }
-
-    /**
-     * Delete the PDF annotations a marker made with their feedback.
-     *
-     * @param context $context The coursework context.
-     * @param int $feedbackid The feedback id.
-     */
-    protected static function delete_pdf_annotations(context $context, int $feedbackid): void {
-        if (class_exists(\local_pdfjs\privacy\provider::class)) {
-            \local_pdfjs\privacy\provider::delete_annotations($context, $feedbackid);
-        }
-    }
-
     protected static function export_feedback_files($context, $feedbackid, $currentpath) {
         $fs = get_file_storage();
         $files = $fs->get_area_files($context->id, 'mod_coursework', 'feedback', $feedbackid);
