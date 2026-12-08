@@ -24,16 +24,8 @@ Feature: Advanced rubric grade visibility
     And the following "mod_coursework > submissions" exist:
       | allocatable | coursework | finalisedstatus |
       | student1    | Coursework | 1               |
-    And I am on the "Coursework" "coursework activity" page logged in as "admin"
-    And I select "Advanced grading" from secondary navigation
-    And I set the field "Change active grading method to" to "Rubric"
-    And I follow "Define new grading form from scratch"
-    And I set the following fields to these values:
-      | Name        | Test rubric        |
-      | Description | Rubric description |
-    And I define the following rubric:
+    And the coursework "Coursework" uses the following rubric:
       | first criterion | Bad | 1 | Ok | 2 | Good | 3 |
-    And I press "Save rubric and make it ready"
 
   @javascript
   Scenario: Teacher sees the rubric total when the teacher score option is enabled

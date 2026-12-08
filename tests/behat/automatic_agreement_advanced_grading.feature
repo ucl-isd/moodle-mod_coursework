@@ -47,39 +47,15 @@ Feature: Automatic agreement should work where an initial advanced grading strat
       | student1    | CW1               | 1               |
       | student1    | CW2               | 1               |
       | student1    | CW3               | 1               |
-    And I am on the "CW1" "coursework activity" page logged in as "admin"
-    And I select "Advanced grading" from secondary navigation
-    And I set the field "Change active grading method to" to "Rubric"
-    And I follow "Define new grading form from scratch"
-    And I set the following fields to these values:
-      | Name        | Test rubric        |
-      | Description | Rubric description |
-    And I define the following rubric:
+    And the coursework "CW1" uses the following rubric:
       | C1 | Bad | 1 | Ok | 2 | Good | 3 |
       | C2 | Bad | 1 | Ok | 2 | Good | 3 |
-    And I press "Save rubric and make it ready"
-    And I am on the "CW2" "coursework activity" page
-    And I select "Advanced grading" from secondary navigation
-    And I set the field "Change active grading method to" to "Rubric"
-    And I follow "Define new grading form from scratch"
-    And I set the following fields to these values:
-      | Name        | Test rubric        |
-      | Description | Rubric description |
-    And I define the following rubric:
+    And the coursework "CW2" uses the following rubric:
       | C1 | Bad | 1 | Ok | 2 | Good | 3 |
       | C2 | Bad | 1 | Ok | 2 | Good | 3 |
-    And I press "Save rubric and make it ready"
-    And I am on the "CW3" "coursework activity" page logged in as "admin"
-    And I select "Advanced grading" from secondary navigation
-    And I set the field "Change active grading method to" to "Rubric"
-    And I follow "Define new grading form from scratch"
-    And I set the following fields to these values:
-      | Name        | Test rubric        |
-      | Description | Rubric description |
-    And I define the following rubric:
+    And the coursework "CW3" uses the following rubric:
       | C1 | Bad | 1 | Ok | 2 | Good | 3 |
       | C2 | Bad | 1 | Ok | 2 | Good | 3 |
-    And I press "Save rubric and make it ready"
 
   # An advanced method throughout the whole process, should not be auto calculated.
   @javascript

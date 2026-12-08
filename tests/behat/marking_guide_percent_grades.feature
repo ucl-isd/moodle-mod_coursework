@@ -27,19 +27,11 @@ Feature: Marking guide percentage grades entry
       | allocatable | coursework | finalisedstatus |
       | student1    | Coursework | 1               |
 
-    And I am on the "Coursework" "coursework activity" page logged in as "admin"
-
-    And I select "Advanced grading" from secondary navigation
-    And I set the field "Change active grading method to" to "Marking guide"
-    And I follow "Define new grading form from scratch"
-    And I set the following fields to these values:
-      | Name | Behat marking form |
-    And I define the following marking guide:
+    And the coursework "Coursework" uses the following marking guide:
       | Criterion name | Description for students | Description for markers | Maximum score |
       | Criterion 1    | Description for students | Description for markers | 30            |
       | Criterion 2    | Description for students | Description for markers | 20            |
       | Criterion 3    | Description for students | Description for markers | 50            |
-    And I press "Save marking guide and make it ready"
 
   @javascript
   Scenario: Marker enters grades as fractions in usual way (no percent grades allowed by site admin).

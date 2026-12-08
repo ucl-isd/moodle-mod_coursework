@@ -26,18 +26,11 @@ Feature: Copy a marker's criterion feedback and calculate average marks for the 
 
   @javascript
   Scenario: Copy marker feedback and calculate the average mark to agreed when using a marking guide
-    Given I am on the "Guide CW" "coursework activity" page logged in as "admin"
-    And I select "Advanced grading" from secondary navigation
-    And I set the field "Change active grading method to" to "Marking guide"
-    And I follow "Define new grading form from scratch"
-    And I set the following fields to these values:
-      | Name | Behat marking guide |
-    And I define the following marking guide:
+    Given the coursework "Guide CW" uses the following marking guide:
       | Criterion name | Description for students | Description for markers | Maximum score |
       | G1             | Description for students | Description for markers | 5             |
       | G2             | Description for students | Description for markers | 10            |
-    And I press "Save marking guide and make it ready"
-    And I am on the "Guide CW" "coursework activity" page
+    And I am on the "Guide CW" "coursework activity" page logged in as "admin"
     And I click on "Add mark" "link" in the "[data-behat-markstage='1']" "css_element"
     And I grade by filling the marking guide with:
       | G1 | 2 | Marker one G1 comment |
@@ -103,18 +96,10 @@ Feature: Copy a marker's criterion feedback and calculate average marks for the 
 
   @javascript
   Scenario: Copy marker feedback only to agreed when using a rubric
-    Given I am on the "Rubric CW" "coursework activity" page logged in as "admin"
-    And I select "Advanced grading" from secondary navigation
-    And I set the field "Change active grading method to" to "Rubric"
-    And I follow "Define new grading form from scratch"
-    And I set the following fields to these values:
-      | Name        | Behat rubric       |
-      | Description | Rubric description |
-    And I define the following rubric:
+    Given the coursework "Rubric CW" uses the following rubric:
       | R1 | Bad | 1 | Ok | 2 | Good | 3 |
       | R2 | Bad | 1 | Ok | 2 | Good | 3 |
-    And I press "Save rubric and make it ready"
-    And I am on the "Rubric CW" "coursework activity" page
+    And I am on the "Rubric CW" "coursework activity" page logged in as "admin"
     And I click on "Add mark" "link" in the "[data-behat-markstage='1']" "css_element"
     And I grade by filling the rubric with:
       | R1 | 3 | Marker one R1 comment |
@@ -253,17 +238,10 @@ Feature: Copy a marker's criterion feedback and calculate average marks for the 
     And the following "mod_coursework > submissions" exist:
       | allocatable | coursework   | finalisedstatus |
       | student1    | Simple final | 1               |
-    And I am on the "Simple final" "coursework activity" page logged in as "admin"
-    And I select "Advanced grading" from secondary navigation
-    And I set the field "Change active grading method to" to "Marking guide"
-    And I follow "Define new grading form from scratch"
-    And I set the following fields to these values:
-      | Name | Behat marking guide |
-    And I define the following marking guide:
+    And the coursework "Simple final" uses the following marking guide:
       | Criterion name | Description for students | Description for markers | Maximum score |
       | G1             | Description for students | Description for markers | 5             |
-    And I press "Save marking guide and make it ready"
-    And I am on the "Simple final" "coursework activity" page
+    And I am on the "Simple final" "coursework activity" page logged in as "admin"
     And I click on "Add mark" "link" in the "[data-behat-markstage='1']" "css_element"
     And I grade by filling the marking guide with:
       | G1 | 2 | Marker one G1 comment |

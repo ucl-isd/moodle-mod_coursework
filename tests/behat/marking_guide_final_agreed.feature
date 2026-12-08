@@ -26,19 +26,11 @@ Feature: Marking guide
       | allocatable | coursework | finalisedstatus |
       | student1    | Coursework | 1               |
 
-    And I am on the "Coursework" "coursework activity" page logged in as "admin"
-
-    And I select "Advanced grading" from secondary navigation
-    And I set the field "Change active grading method to" to "Marking guide"
-    And I follow "Define new grading form from scratch"
-    And I set the following fields to these values:
-      | Name | Behat marking form |
-    And I define the following marking guide:
+    And the coursework "Coursework" uses the following marking guide:
       | Criterion name | Description for students | Description for markers | Maximum score |
       | A criteria     | Description for students | Description for markers | 100           |
-    And I press "Save marking guide and make it ready"
 
-    And I am on the "Coursework" "coursework activity" page
+    And I am on the "Coursework" "coursework activity" page logged in as "admin"
 
     And I click on "Add mark" "link" in the "[data-behat-markstage='1']" "css_element"
     And I grade by filling the marking guide with:

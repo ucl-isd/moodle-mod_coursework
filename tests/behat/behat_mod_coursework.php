@@ -25,6 +25,7 @@
 
 require_once(__DIR__ . '/../../../../lib/behat/behat_base.php');
 
+use Behat\Gherkin\Node\TableNode;
 use Moodle\BehatExtension\Exception\SkippedException;
 
 /**
@@ -50,6 +51,105 @@ class behat_mod_coursework extends behat_base {
                 putenv('TII_SECRET=XXXXXXXXXX');
                 putenv('TII_APIBASEURL=https://api.turnitinuk.com');
             ");
+        }
+    }
+
+    /**
+     * Make a rubric the active grading method for a coursework, without going through the UI.
+     *
+     * The table has the same format as the core "I define the following rubric:" step: one row per criterion,
+     * holding the criterion description followed by pairs of level definition and points.
+     *
+     * @Given /^the coursework "(?P<name_string>(?:[^"]|\\")*)" uses the following rubric:$/
+     * @param string $name coursework name.
+     * @param TableNode $table criteria and levels.
+     */
+    public function the_coursework_uses_the_following_rubric(string $name, TableNode $table) {
+        $criteria = [];
+        foreach ($table->getRows() as $row) {
+            $description = array_shift($row);
+            $levels = [];
+            foreach (array_chunk($row, 2) as $level) {
+                if (count($level) === 2 && trim($level[0]) !== '') {
+                    $levels[$level[0]] = (float)$level[1];
+                }
+            }
+            $criteria[$description] = $levels;
+        }
+
+        $this->create_grading_definition('gradingform_rubric', $name, function ($generator, $context) use ($criteria) {
+            return $generator->create_instance($context, 'mod_coursework', 'submissions', 'Test rubric', '', $criteria);
+        });
+    }
+
+    /**
+     * Make a marking guide the active grading method for a coursework, without going through the UI.
+     *
+     * The table has the same format as the core "I define the following marking guide:" step.
+     *
+     * @Given /^the coursework "(?P<name_string>(?:[^"]|\\")*)" uses the following marking guide:$/
+     * @param string $name coursework name.
+     * @param TableNode $table criteria with the columns "Criterion name", "Description for students",
+     *     "Description for markers" and "Maximum score".
+     */
+    public function the_coursework_uses_the_following_marking_guide(string $name, TableNode $table) {
+        $criteria = [];
+        foreach ($table->getHash() as $row) {
+            $criteria[$row['Criterion name']] = [
+                'description' => $row['Description for students'],
+                'descriptionmarkers' => $row['Description for markers'],
+                'maxscore' => (float)$row['Maximum score'],
+            ];
+        }
+
+        $this->create_grading_definition('gradingform_guide', $name, function ($generator, $context) use ($criteria) {
+            return $generator->create_instance($context, 'mod_coursework', 'submissions', 'Test marking guide', '', $criteria);
+        });
+    }
+
+    /**
+     * Add frequently used comments to the marking guide of a coursework.
+     *
+     * @Given /^the coursework "(?P<name_string>(?:[^"]|\\")*)" marking guide has the following frequently used comments:$/
+     * @param string $name coursework name.
+     * @param TableNode $table one comment per row.
+     */
+    public function the_coursework_marking_guide_has_the_following_frequently_used_comments(string $name, TableNode $table) {
+        $comments = [];
+        foreach ($table->getColumn(0) as $index => $comment) {
+            $comments["NEWID{$index}"] = ['sortorder' => $index, 'description' => $comment];
+        }
+
+        $this->create_grading_definition('gradingform_guide', $name, function ($generator, $context) use ($comments) {
+            $controller = get_grading_manager($context, 'mod_coursework', 'submissions')->get_controller('guide');
+            $definition = $controller->get_definition_for_editing();
+            $definition->guide['comments'] = $comments;
+            $definition->status = gradingform_controller::DEFINITION_STATUS_READY;
+            $controller->update_definition($definition);
+            return $controller;
+        });
+    }
+
+    /**
+     * Run a grading form generator against a coursework, as admin because the generators record the user.
+     *
+     * @param string $component the grading form plugin, for example gradingform_rubric.
+     * @param string $name coursework name.
+     * @param callable $callback given the plugin generator and module context.
+     */
+    protected function create_grading_definition(string $component, string $name, callable $callback) {
+        global $CFG, $USER;
+        require_once($CFG->dirroot . '/grade/grading/lib.php');
+
+        $context = context_module::instance($this->get_cm_by_coursework_name($name)->id);
+        $generator = testing_util::get_data_generator()->get_plugin_generator($component);
+
+        $previoususer = $USER;
+        \core\session\manager::set_user(get_admin());
+        try {
+            $callback($generator, $context);
+        } finally {
+            \core\session\manager::set_user($previoususer);
         }
     }
 
