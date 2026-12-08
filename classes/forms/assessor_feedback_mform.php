@@ -108,6 +108,12 @@ class assessor_feedback_mform extends moodleform {
         $mform->addElement('hidden', 'stageidentifier', $this->feedback->stageidentifier ?? '');
         $mform->setType('stageidentifier', PARAM_ALPHANUMEXT);
 
+        if ($this->coursework->enablepdfjs()) {
+            // The marker's own draft area for PDF annotations, saved with the feedback.
+            $mform->addElement('hidden', 'pdfannotations', 0);
+            $mform->setType('pdfannotations', PARAM_INT);
+        }
+
         if (feedback::is_stage_using_advanced_grading($this->coursework, $this->feedback)) {
             $this->gradingcontroller = $this->coursework->get_advanced_grading_active_controller();
             $this->gradinginstance = $this->gradingcontroller->get_or_create_instance(
@@ -303,6 +309,27 @@ class assessor_feedback_mform extends moodleform {
             'feedback',
             $this->feedback->id
         );
+
+        if (!empty($formdata->pdfannotations)) {
+            \local_pdfjs\local\lib::save_draft(
+                $formdata->pdfannotations,
+                $this->feedback->get_coursework()->get_context(),
+                $this->feedback->id
+            );
+        }
+    }
+
+    /**
+     * The draft area holding the marker's PDF annotations, if PDF annotation is enabled.
+     *
+     * @return int|null
+     */
+    public function get_annotations_draftitemid(): ?int {
+        if (!$this->_form->elementExists('pdfannotations')) {
+            return null;
+        }
+
+        return (int)$this->_form->getElementValue('pdfannotations') ?: null;
     }
 
     private function agreeing_final_marking_guide(): bool {
