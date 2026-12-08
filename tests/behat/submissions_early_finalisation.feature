@@ -60,13 +60,13 @@ Feature: Early finalisation of student submissions
 
   @javascript @_file_upload
   Scenario: allowed to submit late if the setting allows it
-    Given I am on the "Coursework" "coursework activity" page logged in as "admin"
-    And I navigate to "Settings" in current page administration
-    And I expand all fieldsets
-    And I set the field "allowlatesubmissions" to "1"
-    And I press "Save and display"
-
-    When I am on the "Coursework" "coursework activity" page logged in as "student1"
+    Given the following "activity" exists:
+      | activity               | coursework   |
+      | course                 | C1           |
+      | name                   | Late allowed |
+      | allowearlyfinalisation | 1            |
+      | allowlatesubmissions   | 1            |
+    When I am on the "Late allowed" "coursework activity" page logged in as "student1"
     And I follow "Upload your submission"
     And I upload "mod/coursework/tests/files_for_uploading/Test_document.docx" file to "Upload a file" filemanager
     And I press "Submit"
@@ -76,12 +76,12 @@ Feature: Early finalisation of student submissions
 
   @javascript @_file_upload
   Scenario: I should not see the early finalisation button on the student submission form
-    Given I am on the "Coursework" "coursework activity" page logged in as "admin"
-    And I navigate to "Settings" in current page administration
-    And I set the field "allowearlyfinalisation" to "0"
-    And I press "Save and display"
-
-    When I am on the "Coursework" "coursework activity" page logged in as "student1"
+    Given the following "activity" exists:
+      | activity               | coursework      |
+      | course                 | C1              |
+      | name                   | No early finals |
+      | allowearlyfinalisation | 0               |
+    When I am on the "No early finals" "coursework activity" page logged in as "student1"
     And I click on "Upload your submission" "link"
     Then I should not see "Submit and finalise"
 

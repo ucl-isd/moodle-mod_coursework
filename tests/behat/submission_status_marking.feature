@@ -51,10 +51,16 @@ Feature: When a coursework has multiple markers
     Then I should see "In marking" in the ".behat-submission-information" "css_element"
 
   Scenario: The submission is included in sample marking and there is a final mark
-    Given I am on the "Coursework" "coursework activity" page logged in as "admin"
-    And I navigate to "Settings" in current page administration
-    And I set the field "samplingenabled" to "1"
-    And I press "Save and display"
+    Given the following "activity" exists:
+      | activity        | coursework |
+      | course          | C1         |
+      | name            | Sampled    |
+      | numberofmarkers | 2          |
+      | samplingenabled | 1          |
+    And the following "mod_coursework > submissions" exist:
+      | allocatable | coursework | finalisedstatus |
+      | student1    | Sampled    | 1               |
+    And I am on the "Sampled" "coursework activity" page logged in as "admin"
     And I navigate to "Allocate markers" in current page administration
     And I set the following fields to these values:
       | assessor_2_samplingstrategy     | Automatic |
@@ -63,10 +69,10 @@ Feature: When a coursework has multiple markers
     And I press "save_sampling"
     And the following "mod_coursework > feedbacks" exist:
       | allocatable | coursework | assessor | stageidentifier | grade | feedbackcomment  | finalised |
-      | student1    | Coursework | teacher1 | assessor_1      | 67    | New comment here | 1         |
-      | student1    | Coursework | teacher2 | assessor_2      | 63    | New comment here | 1         |
-      | student1    | Coursework | manager1 | final_agreed_1  | 45    | blah             | 1         |
-    And I am on the "Coursework" "coursework activity" page logged in as "student1"
+      | student1    | Sampled    | teacher1 | assessor_1      | 67    | New comment here | 1         |
+      | student1    | Sampled    | teacher2 | assessor_2      | 63    | New comment here | 1         |
+      | student1    | Sampled    | manager1 | final_agreed_1  | 45    | blah             | 1         |
+    And I am on the "Sampled" "coursework activity" page logged in as "student1"
     Then I should see "In marking" in the ".behat-submission-information" "css_element"
 
   Scenario: There is a final mark
@@ -79,10 +85,16 @@ Feature: When a coursework has multiple markers
     Then I should see "In marking" in the ".behat-submission-information" "css_element"
 
   Scenario: The submission is included in sample marking but the final mark is not finalised
-    Given I am on the "Coursework" "coursework activity" page logged in as "admin"
-    And I navigate to "Settings" in current page administration
-    And I set the field "samplingenabled" to "1"
-    And I press "Save and display"
+    Given the following "activity" exists:
+      | activity        | coursework |
+      | course          | C1         |
+      | name            | Sampled    |
+      | numberofmarkers | 2          |
+      | samplingenabled | 1          |
+    And the following "mod_coursework > submissions" exist:
+      | allocatable | coursework | finalisedstatus |
+      | student1    | Sampled    | 1               |
+    And I am on the "Sampled" "coursework activity" page logged in as "admin"
     And I navigate to "Allocate markers" in current page administration
     And I set the following fields to these values:
       | assessor_2_samplingstrategy     | Automatic |
@@ -91,10 +103,10 @@ Feature: When a coursework has multiple markers
     And I press "save_sampling"
     And the following "mod_coursework > feedbacks" exist:
       | allocatable | coursework | assessor | stageidentifier | grade | feedbackcomment  | finalised |
-      | student1    | Coursework | teacher1 | assessor_1      | 67    | New comment here | 1         |
-      | student1    | Coursework | teacher2 | assessor_2      | 63    | New comment here | 1         |
-      | student1    | Coursework | manager1 | final_agreed_1  | 45    | blah             | 0         |
-    And I am on the "Coursework" "coursework activity" page logged in as "student1"
+      | student1    | Sampled    | teacher1 | assessor_1      | 67    | New comment here | 1         |
+      | student1    | Sampled    | teacher2 | assessor_2      | 63    | New comment here | 1         |
+      | student1    | Sampled    | manager1 | final_agreed_1  | 45    | blah             | 0         |
+    And I am on the "Sampled" "coursework activity" page logged in as "student1"
     Then I should see "In marking" in the ".behat-submission-information" "css_element"
 
   Scenario: There is a final mark but this is not finalised

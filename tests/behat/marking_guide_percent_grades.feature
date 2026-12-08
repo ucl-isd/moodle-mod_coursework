@@ -35,12 +35,22 @@ Feature: Marking guide percentage grades entry
 
   @javascript
   Scenario: Marker enters grades as fractions in usual way (no percent grades allowed by site admin).
-    Given I am on the "Coursework" "coursework activity" page logged in as "admin"
-    And I navigate to "Settings" in current page administration
-    And I set the field "allowenterguidegradesaspercent" to "0"
-    And I press "Save and display"
-
-    When I am on the "Coursework" "coursework activity" page logged in as "teacher1"
+    Given the following "activity" exists:
+      | activity                       | coursework     |
+      | course                         | C1             |
+      | name                           | Fractions only |
+      | numberofmarkers                | 2              |
+      | allowenterguidegradesaspercent | 0              |
+      | deadline                       | ##yesterday##  |
+    And the following "mod_coursework > submissions" exist:
+      | allocatable | coursework     | finalisedstatus |
+      | student1    | Fractions only | 1               |
+    And the coursework "Fractions only" uses the following marking guide:
+      | Criterion name | Description for students | Description for markers | Maximum score |
+      | Criterion 1    | Description for students | Description for markers | 30            |
+      | Criterion 2    | Description for students | Description for markers | 20            |
+      | Criterion 3    | Description for students | Description for markers | 50            |
+    When I am on the "Fractions only" "coursework activity" page logged in as "teacher1"
     And I follow "Add mark"
     And I should see "Mark (0–30)"
     And I should see "Mark (0–20)"
@@ -55,7 +65,7 @@ Feature: Marking guide percentage grades entry
       | Criterion 3 | 25 |  |
     And I press "Save and finalise"
 
-    And I am on the "Coursework" "coursework activity" page
+    And I am on the "Fractions only" "coursework activity" page
     Then I should see "41" in the "student student1" "table_row"
 
   @javascript

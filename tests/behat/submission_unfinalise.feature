@@ -71,12 +71,16 @@ Feature: Manager manually un-finalising a student submission
     And I should not see "Draft" in the table row containing "student student1"
 
   Scenario: Manager *cannot unfinalise* when visits the page and sees the submission is finalised when the deadline has passed and activity does not allow late submissions.
-    Given I am on the "Coursework" "coursework activity" page logged in as "admin"
-    And I navigate to "Settings" in current page administration
-    And I set the field "allowlatesubmissions" to "0"
-    And I press "Save and display"
-
-    When I am on the "Coursework" "coursework activity" page logged in as "manager1"
+    Given the following "activity" exists:
+      | activity             | coursework    |
+      | course               | C1            |
+      | name                 | No late       |
+      | allowlatesubmissions | 0             |
+      | deadline             | ##yesterday## |
+    And the following "mod_coursework > submissions" exist:
+      | allocatable | coursework | finalisedstatus |
+      | student1    | No late    | 1               |
+    When I am on the "No late" "coursework activity" page logged in as "manager1"
     # The submission is finalised at this point (so the submission will not say "Draft").
     And I should not see "Draft" in the table row containing "student student1"
     # Because late submissions are not allowed, I cannot unfinalise.
