@@ -170,6 +170,7 @@ Feature: Annotate files using pdfjs
     And I click on "#localpdfjsClearAnnotationsButton" "css_element"
     And I switch to the main frame
     And I should see "Annotations cleared"
+    And "#coursework-markingform form[data-form-dirty='true']" "css_element" should exist
     And I press "Save as draft"
     And I should see "Feedback saved" in the "student1" "table_row"
 
@@ -186,11 +187,14 @@ Feature: Annotate files using pdfjs
 
     When I am on the "Coursework" "coursework activity" page logged in as "teacher1"
     And I click on "Add mark" "link" in the "student1" "table_row"
+    And "#coursework-markingform form[data-form-dirty='true']" "css_element" should not exist
     And I switch to the PDF viewer for "test_pdf.pdf" in the "#feedbackannotator_original" "css_element"
     And I add the text annotation "Marker one draft note" to the PDF
     And I click on "#localpdfjsSaveAnnotationsButton" "css_element"
     And I switch to the main frame
     And I should see "Annotations saved as a draft"
+    # The annotations are only a draft until the form is saved, so leaving the page warns about it.
+    And "#coursework-markingform form[data-form-dirty='true']" "css_element" should exist
     And I am on the "Coursework" "coursework activity" page
 
     Then I click on "Add mark" "link" in the "student1" "table_row"
