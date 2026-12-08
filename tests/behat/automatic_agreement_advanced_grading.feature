@@ -58,7 +58,6 @@ Feature: Automatic agreement should work where an initial advanced grading strat
       | C2 | Bad | 1 | Ok | 2 | Good | 3 |
 
   # An advanced method throughout the whole process, should not be auto calculated.
-  @javascript
   Scenario: Automatic grade calculation should not happen if advanced grading method is used throughout.
     Given the following "mod_coursework > feedbacks" exist:
       | allocatable | coursework | assessor | stageidentifier | advancedgrading                                    |
@@ -72,7 +71,6 @@ Feature: Automatic agreement should work where an initial advanced grading strat
     When I am on the "CW1" "coursework activity" page logged in as "manager1"
     Then I should not see "Automatically agreed"
 
-  @javascript
   Scenario: Automatic average grade calculation, when final stage uses a different method.
     Given the following "mod_coursework > feedbacks" exist:
       | allocatable | coursework | assessor | stageidentifier | advancedgrading                                    |
@@ -86,7 +84,6 @@ Feature: Automatic agreement should work where an initial advanced grading strat
     Then I should see "Automatically agreed" in the "[data-behat-markstage='final_agreed']" "css_element"
     And I should see "66.67" in the "[data-behat-markstage='final_agreed'] [data-mark]" "css_element"
 
-  @javascript
   Scenario: Automatic percentage distance grade calculation, when final stage uses a different method.
     Given the following "mod_coursework > feedbacks" exist:
       | allocatable | coursework | assessor | stageidentifier | advancedgrading                                    |

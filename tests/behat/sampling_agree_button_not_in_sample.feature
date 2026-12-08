@@ -47,7 +47,6 @@ Feature: Agree marking for submissions not in sample
     Then I should see "Agree marking" in the "student student1" "table_row"
     And I should not see "Marker 3" in the "student student1" "table_row"
 
-  @javascript
   Scenario: Submissions with 2 marker feedbacks and sampling allocations created
     Given I am on the "Coursework" "coursework activity" page logged in as "manager1"
     And I navigate to "Allocate markers" in current page administration

@@ -63,7 +63,6 @@ Feature: Marking guide
     When I am on the "Coursework" "coursework activity" page logged in as "student1"
     Then I should see "Final agreed feedback" in the ".coursework-feedback .behat-criterion-remark" "css_element"
 
-  @javascript
   Scenario: Submit final stage as simple direct grading.
     Given I am on the "Coursework" "coursework activity" page logged in as "admin"
     And I navigate to "Settings" in current page administration

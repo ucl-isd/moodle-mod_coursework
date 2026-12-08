@@ -1,4 +1,4 @@
-@mod @mod_coursework @javascript
+@mod @mod_coursework
 Feature: Teachers/Moderators who can view all the feedback should be able to see it all together on one page
   Background:
     Given the following "course" exists:
