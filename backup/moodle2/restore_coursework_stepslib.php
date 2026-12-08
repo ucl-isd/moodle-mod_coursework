@@ -124,7 +124,6 @@ class restore_coursework_activity_structure_step extends restore_activity_struct
         $data->submissionid = $this->get_mappingid('coursework_submission', $data->submissionid);
         $data->assessorid = $this->get_mappingid('user', $data->assessorid);
         $data->lasteditedbyuser = $this->get_mappingid('user', $data->lasteditedbyuser);
-        $data->markernumber = $this->get_mappingid('user', $data->markernumber);
 
         $this->updatedate(['timemodified',
                                 'timecreated',
@@ -145,7 +144,6 @@ class restore_coursework_activity_structure_step extends restore_activity_struct
                                   'isfinalgrade' => 0,
                                   'ismoderation' => 0,
                                   'feedbackcommentformat' => FORMAT_HTML,
-                                  'markernumber' => 0,
                                   'stageidentifier' => '',
                                   'finalised' => 0,
                                   'isautomatic' => 0,

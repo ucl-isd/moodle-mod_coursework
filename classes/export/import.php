@@ -583,16 +583,6 @@ class import extends grading_sheet {
     public function add_grade($submissionid, $grade, $feedback, $stageidentifier, $usesrubric = false) {
         global $DB, $USER;
 
-        // workout markernumber
-        if ($stageidentifier == 'assessor_1') {
-            // assessor_1 is always marker 1
-            $markernumber = 1;
-        } else {
-            // get all feedbacks and add 1
-            $feedbacks = $DB->count_records('coursework_feedbacks', ['submissionid' => $submissionid]);
-            $markernumber = $feedbacks + 1;
-        }
-
         $gradejudge = new grade_judge($this->coursework);
         $grade = $gradejudge->get_grade($grade);
 
@@ -609,7 +599,6 @@ class import extends grading_sheet {
         $addgrade->grade = (!$usesrubric) ? $grade : null;
         $addgrade->feedbackcomment = $feedback;
         $addgrade->lasteditedbyuser = $USER->id;
-        $addgrade->markernumber = $markernumber;
         $addgrade->stageidentifier = $stageidentifier;
         $addgrade->finalised = 1;
         $addgrade->isautomatic = 0;

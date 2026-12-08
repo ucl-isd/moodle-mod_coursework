@@ -148,12 +148,6 @@ class feedback extends table_base {
     public $entryid;
 
     /**
-     * @var int tells us what number this feedback was so we can easily link the feedback table to submissions for
-     * generating reports.
-     */
-    public $markernumber;
-
-    /**
      * @var stdClass
      */
     public $assessor;
@@ -262,28 +256,12 @@ class feedback extends table_base {
 
     /**
      * Makes sure we have the correct user recorded as having edited it. Timemodified is dealt
-     * with by the parent. We also need to make sure than when a new feedback is saved, we end up getting the marker number
-     * which is next up from the last one.
+     * with by the parent.
      */
     public function pre_save_hook() {
-
-        global $USER, $DB;
+        global $USER;
         if (!isset($this->lasteditedbyuser)) {
             $this->lasteditedbyuser = $USER->id;
-        }
-
-        if ($this->ismoderation == 0 && $this->isfinalgrade == 0 && empty($this->id)) {
-            $sql = 'SELECT MAX(feedbacks.markernumber)
-                      FROM {coursework_feedbacks} feedbacks
-                     WHERE feedbacks.submissionid = :subid';
-            $params = ['subid' => $this->submissionid];
-            $maxmarkernumber = $DB->get_field_sql($sql, $params);
-
-            if (empty($maxmarkernumber)) {
-                $maxmarkernumber = 0;
-            }
-
-            $this->markernumber = $maxmarkernumber + 1;
         }
     }
 

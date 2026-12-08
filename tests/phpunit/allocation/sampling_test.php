@@ -107,7 +107,6 @@ final class sampling_test extends \advanced_testcase {
             'grade' => 12,
             'isfinalgrade' => 0,
             'ismoderation' => 0,
-            'markernumber' => 1,
             'isfinalised' => 0,
         ];
         $feedback = \mod_coursework\models\feedback::create($feedbackparams);
@@ -246,7 +245,6 @@ final class sampling_test extends \advanced_testcase {
             'grade' => 12,
             'isfinalgrade' => 0,
             'ismoderation' => 0,
-            'markernumber' => 1,
             'isfinalised' => 1,
         ];
         $feedback = \mod_coursework\models\feedback::create($feedbackparams);

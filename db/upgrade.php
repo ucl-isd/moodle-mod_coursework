@@ -572,6 +572,19 @@ function xmldb_coursework_upgrade($oldversion) {
         upgrade_mod_savepoint(true, 2026111600, 'coursework');
     }
 
+    if ($oldversion < 2026120800) {
+        // Drop the unused coursework_feedbacks.markernumber field.
+        $table = new xmldb_table('coursework_feedbacks');
+        $field = new xmldb_field('markernumber');
+
+        if ($dbman->field_exists($table, $field)) {
+            $dbman->drop_field($table, $field);
+        }
+
+        // Coursework savepoint reached.
+        upgrade_mod_savepoint(true, 2026120800, 'coursework');
+    }
+
     // Always needs to return true.
     return true;
 }
