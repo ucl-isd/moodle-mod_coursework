@@ -1,5 +1,5 @@
 @mod @mod_coursework
-Feature: visibility of agreed graders with blind marking
+Feature: Visibility of agreed graders, with and without blind marking
 
   As an agreed grader
   I want to be certain that teachers (and me) are unable to see the grades of other
@@ -14,6 +14,11 @@ Feature: visibility of agreed graders with blind marking
       | activity        | coursework |
       | course          | C1         |
       | name            | Coursework |
+      | numberofmarkers | 2          |
+    And the following "activity" exists:
+      | activity        | coursework |
+      | course          | C1         |
+      | name            | Blind CW   |
       | numberofmarkers | 2          |
       | blindmarking    | 1          |
       | renamefiles     | 1          |
@@ -33,23 +38,50 @@ Feature: visibility of agreed graders with blind marking
     And the following "mod_coursework > submissions" exist:
       | allocatable | coursework | finalisedstatus |
       | student1    | Coursework | 1               |
+      | student1    | Blind CW   | 1               |
 
-  Scenario: agreed graders cannot see other feedbacks before they have done their own
-    Given the following "mod_coursework > feedbacks" exist:
-      | allocatable | coursework | assessor | stageidentifier | grade | feedbackcomment  | finalised |
-      | student1    | Coursework | teacher1 | assessor_1      | 67    | New comment here | 0         |
-    When I am on the "Coursework" "coursework activity" page logged in as "teacher2"
-    Then I should see "Draft" in the "Hidden" "table_row"
-    And I should see "Add mark" in the "Hidden" "table_row"
-    And I should not see "67" in the "Hidden" "table_row"
-
-  Scenario: agreed graders can view the feedback of the other assessors when all done
+  Scenario: Without blind marking, agreed graders can view the feedback of the other assessors when all done
     Given the following "mod_coursework > feedbacks" exist:
       | allocatable | coursework | assessor | stageidentifier | grade | feedbackcomment  | finalised |
       | student1    | Coursework | teacher1 | assessor_1      | 67    | New comment here | 1         |
       | student1    | Coursework | teacher2 | assessor_2      | 63    | New comment here | 1         |
+    And I am on the "Coursework" "coursework activity" page logged in as "teacher2"
+    Then I should see "63" in the "student student1" "table_row"
+    And I should see "67" in the "student student1" "table_row"
+    Then I should see "teacher teacher1" in the "student student1" "table_row"
+    And I should see "teacher teacher2" in the "student student1" "table_row"
+    Then I click on "67" "link" in the "student student1" "table_row"
+    And I should see "New comment here"
 
-    When I am on the "Coursework" "coursework activity" page logged in as "teacher2"
+  Scenario: Without blind marking, agreed graders cannot view the feedback of the other assessors when draft
+    Given the following "mod_coursework > feedbacks" exist:
+      | allocatable | coursework | assessor | stageidentifier | grade | feedbackcomment  | finalised |
+      | student1    | Coursework | teacher1 | assessor_1      | 67    | New comment here | 0         |
+      | student1    | Coursework | teacher2 | assessor_2      | 63    | New comment here | 0         |
+    And I am on the "Coursework" "coursework activity" page logged in as "teacher2"
+    Then I should see "63" in the "student student1" "table_row"
+    And I should not see "67" in the "student student1" "table_row"
+    Then I should not see "teacher teacher1" in the "student student1" "table_row"
+    And I should see "teacher teacher2" in the "student student1" "table_row"
+    Then I click on "63" "link" in the "student student1" "table_row"
+    And I should see "New comment here"
+
+  Scenario: With blind marking, agreed graders cannot see other feedbacks before they have done their own
+    Given the following "mod_coursework > feedbacks" exist:
+      | allocatable | coursework | assessor | stageidentifier | grade | feedbackcomment  | finalised |
+      | student1    | Blind CW   | teacher1 | assessor_1      | 67    | New comment here | 0         |
+    When I am on the "Blind CW" "coursework activity" page logged in as "teacher2"
+    Then I should see "Draft" in the "Hidden" "table_row"
+    And I should see "Add mark" in the "Hidden" "table_row"
+    And I should not see "67" in the "Hidden" "table_row"
+
+  Scenario: With blind marking, agreed graders can view the feedback of the other assessors when all done
+    Given the following "mod_coursework > feedbacks" exist:
+      | allocatable | coursework | assessor | stageidentifier | grade | feedbackcomment  | finalised |
+      | student1    | Blind CW   | teacher1 | assessor_1      | 67    | New comment here | 1         |
+      | student1    | Blind CW   | teacher2 | assessor_2      | 63    | New comment here | 1         |
+
+    When I am on the "Blind CW" "coursework activity" page logged in as "teacher2"
     Then I should see "63" in the "Hidden" "table_row"
     And I should see "67" in the "Hidden" "table_row"
     Then I should see "teacher teacher1" in the "Hidden" "table_row"
@@ -57,13 +89,13 @@ Feature: visibility of agreed graders with blind marking
     Then I click on "67" "link" in the "Hidden" "table_row"
     And I should see "New comment here"
 
-  Scenario: agreed graders cannot view the feedback of the other assessors when not finalised
+  Scenario: With blind marking, agreed graders cannot view the feedback of the other assessors when not finalised
     Given the following "mod_coursework > feedbacks" exist:
       | allocatable | coursework | assessor | stageidentifier | grade | feedbackcomment  | finalised |
-      | student1    | Coursework | teacher1 | assessor_1      | 67    | New comment here | 0         |
-      | student1    | Coursework | teacher2 | assessor_2      | 63    | New comment here | 0         |
+      | student1    | Blind CW   | teacher1 | assessor_1      | 67    | New comment here | 0         |
+      | student1    | Blind CW   | teacher2 | assessor_2      | 63    | New comment here | 0         |
 
-    When I am on the "Coursework" "coursework activity" page logged in as "teacher1"
+    When I am on the "Blind CW" "coursework activity" page logged in as "teacher1"
     Then I should not see "student1"
     And I should not see "63" in the "Hidden" "table_row"
     But I should see "Marked" in the "Hidden" "table_row"
@@ -73,7 +105,7 @@ Feature: visibility of agreed graders with blind marking
     When I click on "67" "link" in the "Hidden" "table_row"
     And I should see "New comment here"
 
-    When I am on the "Coursework" "coursework activity" page logged in as "teacher2"
+    When I am on the "Blind CW" "coursework activity" page logged in as "teacher2"
     Then I should not see "student1"
     And I should see "63" in the "Hidden" "table_row"
     But I should see "Marked" in the "Hidden" "table_row"
