@@ -199,7 +199,7 @@ class coursework extends \report_rubricgrading\local\plugin_base {
                       grdr.middlename        AS grader_middlename,
                       grdr.alternatename     AS grader_alternatename,
                       grc.id                 AS criterionid,
-                      grf.grade              AS score,                                                                                                                                                                                         
+                      grf.grade              AS score,
                       gl.definition          AS leveldef,
                       grf.remark
                  FROM {gradingform_rubric_ranges_f}  grf
@@ -393,22 +393,24 @@ class coursework extends \report_rubricgrading\local\plugin_base {
         if ($name == 'grade' || preg_match('/^crit\d+_score$/', $name)) {
             $column
                 ->add_fields("{$alias}.submissionid, {$alias}.feedbackid, {$alias}.realstageidentifier")
-                ->add_callback(static function (?float $grade, stdClass $row) use ($coursework, $name): string {
+                ->add_callback(static function (?float $grade, stdClass $row) use ($coursework, $name) {
                     $feedback = feedback::get_from_id($row->feedbackid);
                     $canshow = $feedback->can_show($coursework, $feedback->get_submission());
                     $value = ($name === 'grade') ? null : ($grade ?? '');
                     return (string)marking_cell_data::get_mark_for_feedback($coursework, $feedback, $canshow, $value);
                 });
+            return true;
         } else if (preg_match('/^(crit\d+_(remark|leveldef)|overallfeedback)$/', $name)) {
             $column
                 ->add_fields("{$alias}.feedbackid")
-                ->add_callback(static function ($value, stdClass $row) use ($coursework, $name): string {
-                $feedback = feedback::get_from_id($row->feedbackid);
-                return ($feedback->can_show($feedback->get_coursework(), $feedback->get_submission()) ?
-                    $value :
-                    get_string('mark_hidden_teacher', 'mod_coursework'));
-            });
+                ->add_callback(static function ($value, stdClass $row) use ($coursework, $name) {
+                    $feedback = feedback::get_from_id($row->feedbackid);
+                    return ($feedback->can_show($feedback->get_coursework(), $feedback->get_submission()) ?
+                        $value :
+                        get_string('mark_hidden_teacher', 'mod_coursework'));
+                });
+            return true;
         }
-        return true;
+        return false;
     }
 }
