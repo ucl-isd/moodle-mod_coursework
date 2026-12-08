@@ -92,7 +92,6 @@ class coursework extends \report_rubricgrading\local\plugin_base {
                       cwf.grade,
                       cw.grade               AS gradeoutof,
                       cwf.feedbackcomment    AS overallfeedback,
-                      cwf.markernumber,
                       cwf.stageidentifier,
                       cwf.timemodified       AS timegraded,
                       cwf.id                 AS feedbackid,
@@ -163,7 +162,6 @@ class coursework extends \report_rubricgrading\local\plugin_base {
                       cwf.grade,
                       cw.grade               AS gradeoutof,
                       cwf.feedbackcomment    AS overallfeedback,
-                      cwf.markernumber,
                       cwf.stageidentifier,
                       cwf.timemodified       AS timegraded,
                       cwf.id                 AS feedbackid,
@@ -234,7 +232,6 @@ class coursework extends \report_rubricgrading\local\plugin_base {
                       cwf.grade,
                       cw.grade               AS gradeoutof,
                       cwf.feedbackcomment    AS overallfeedback,
-                      cwf.markernumber,
                       cwf.stageidentifier,
                       cwf.timemodified       AS timegraded,
                       cwf.id                 AS feedbackid,
@@ -381,7 +378,7 @@ class coursework extends \report_rubricgrading\local\plugin_base {
         if (!PHPUNIT_TEST) {
             // Are marker names hidden?
             $canseeothermarkerdetails = $feedback->can_show($feedback->get_coursework(), $submission);
-            $marker = marking_cell_data::create_marker_data_static($row->grader_id, $row->markernumber, $canseeothermarkerdetails);
+            $marker = marking_cell_data::create_marker_data_static($row->grader_id, 0, $canseeothermarkerdetails);
             $row->graderfullname = $marker->markername;
         }
         return true;
