@@ -389,18 +389,26 @@ class coursework extends \report_rubricgrading\local\plugin_base {
 
     #[\Override]
     public function override_column(string $name, column $column, string $alias): bool {
-        if ($name !== 'grade' && !preg_match('/^crit\d+_score$/', $name)) {
-            return false;
-        }
         $coursework = $this->get_coursework();
-        $column
-            ->add_fields("{$alias}.submissionid, {$alias}.feedbackid, {$alias}.realstageidentifier")
-            ->add_callback(static function (?float $grade, stdClass $row) use ($coursework, $name): string {
+        if ($name == 'grade' || preg_match('/^crit\d+_score$/', $name)) {
+            $column
+                ->add_fields("{$alias}.submissionid, {$alias}.feedbackid, {$alias}.realstageidentifier")
+                ->add_callback(static function (?float $grade, stdClass $row) use ($coursework, $name): string {
+                    $feedback = feedback::get_from_id($row->feedbackid);
+                    $canshow = $feedback->can_show($coursework, $feedback->get_submission());
+                    $value = ($name === 'grade') ? null : ($grade ?? '');
+                    return (string)marking_cell_data::get_mark_for_feedback($coursework, $feedback, $canshow, $value);
+                });
+        } else if (preg_match('/^(crit\d+_(remark|leveldef)|overallfeedback)$/', $name)) {
+            $column
+                ->add_fields("{$alias}.feedbackid")
+                ->add_callback(static function ($value, stdClass $row) use ($coursework, $name): string {
                 $feedback = feedback::get_from_id($row->feedbackid);
-                $canshow = $feedback->can_show($coursework, $feedback->get_submission());
-                $value = ($name === 'grade') ? null : ($grade ?? '');
-                return (string) marking_cell_data::get_mark_for_feedback($coursework, $feedback, $canshow, $value);
+                return ($feedback->can_show($feedback->get_coursework(), $feedback->get_submission()) ?
+                    $value :
+                    get_string('mark_hidden_teacher', 'mod_coursework'));
             });
+        }
         return true;
     }
 }
