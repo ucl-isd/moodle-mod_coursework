@@ -199,7 +199,7 @@ class coursework extends \report_rubricgrading\local\plugin_base {
                       grdr.middlename        AS grader_middlename,
                       grdr.alternatename     AS grader_alternatename,
                       grc.id                 AS criterionid,
-                      gl.score,
+                      grf.grade              AS score,                                                                                                                                                                                         
                       gl.definition          AS leveldef,
                       grf.remark
                  FROM {gradingform_rubric_ranges_f}  grf
