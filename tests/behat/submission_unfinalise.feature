@@ -53,7 +53,6 @@ Feature: Manager manually un-finalising a student submission
     And I click on "Unfinalise submission" "link"
     And I should see "Are you sure you want to unfinalise the submission for student student1?"
     And I click on "Yes" "button"
-    And I wait until the page is ready
     # The submission is now unfinalised so will say "Draft".
     And I should see "Draft" in the table row containing "student student1"
 

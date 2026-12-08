@@ -27,9 +27,7 @@ Feature: User can submit on behalf of a student
   Scenario: As a manager, I upload a file and see it on the coursework page
     When I am on the "Coursework" "coursework activity" page logged in as "manager1"
     And I press "Actions"
-    And I wait until the page is ready
     And I click on "Submit on behalf" "link"
-    And I wait until the page is ready
     And I upload "mod/coursework/tests/files_for_uploading/Test_document.docx" file to "Upload a file" filemanager
     And I press "Submit"
 
@@ -38,9 +36,7 @@ Feature: User can submit on behalf of a student
     And I should see "Draft" in the table row containing "John1"
 
     And I press "Actions"
-    And I wait until the page is ready
     And I click on "Edit submission on behalf of this student" "link"
-    And I wait until the page is ready
     Then I should see "1" elements in "Upload a file" filemanager
     And I should see "Test_document.docx"
 

@@ -153,7 +153,6 @@ Feature: Automatic sample based on range set grades using marking of students in
     # The returning AJAX on success toggles the my_overlay then invokes location.reload(true)
     When I press "Apply"
     And I wait until "#coursework_input_buttons #countdown.my_overlay" "css_element" does not exist
-    And I wait until the page is ready
     Then "student student3" row "Marker 2" column of "mod_coursework_allocatemarkers" table should contain "teacher1"
     And "student student4" row "Marker 2" column of "mod_coursework_allocatemarkers" table should contain "teacher2"
 
@@ -195,7 +194,6 @@ Feature: Automatic sample based on range set grades using marking of students in
     # The returning AJAX on success toggles the my_overlay then invokes location.reload(true)
     When I press "Apply"
     And I wait until "#coursework_input_buttons #countdown.my_overlay" "css_element" does not exist
-    And I wait until the page is ready
     Then "student student1" row "Marker 2" column of "mod_coursework_allocatemarkers" table should contain "Automatically included in sample"
     And "student student2" row "Marker 2" column of "mod_coursework_allocatemarkers" table should contain "Automatically included in sample"
     And "student student3" row "Marker 2" column of "mod_coursework_allocatemarkers" table should contain "Automatically included in sample"
@@ -253,7 +251,6 @@ Feature: Automatic sample based on range set grades using marking of students in
     # The returning AJAX on success toggles the my_overlay then invokes location.reload(true)
     When I press "Apply"
     And I wait until "#coursework_input_buttons #countdown.my_overlay" "css_element" does not exist
-    And I wait until the page is ready
     Then "student student1" row "Marker 2" column of "mod_coursework_allocatemarkers" table should not contain "Automatically included in sample"
     And "student student2" row "Marker 2" column of "mod_coursework_allocatemarkers" table should contain "Automatically included in sample"
     And "student student3" row "Marker 2" column of "mod_coursework_allocatemarkers" table should contain "Automatically included in sample"

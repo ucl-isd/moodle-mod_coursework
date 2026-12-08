@@ -55,9 +55,7 @@ Feature: Deadlines extensions for submissions
   Scenario: The manager can add and edit a deadline extension to an individual submission
     Given I am on the "Coursework" "coursework activity" page logged in as "manager1"
     And I press "Actions"
-    And I wait until the page is ready
     And I click on "Submission extension" "button"
-    And I wait until the page is ready
     And I set the field "Extended deadline" to "##+2 weeks, 8:00 AM##"
     When I click on "Save" "button" in the "Extended deadline" "dialogue"
     Then I should see "##+2 weeks##%d %B %Y, 8:00 AM##" in the "student student1" "table_row"
@@ -65,9 +63,7 @@ Feature: Deadlines extensions for submissions
     Then I should see "##+2 weeks##%d %B %Y, 8:00 AM##" in the "student student1" "table_row"
 
     Given I press "Actions"
-    And I wait until the page is ready
     And I click on "Submission extension" "button"
-    And I wait until the page is ready
     And I set the field "Extended deadline" to "##+3 weeks, 8:00 AM##"
     When I click on "Save" "button" in the "Extended deadline" "dialogue"
     Then I should see "##+3 weeks##%d %B %Y, 8:00 AM##" in the "student student1" "table_row"
@@ -76,9 +72,7 @@ Feature: Deadlines extensions for submissions
 
     # Test existing extensions can be set to an earlier date
     Given I press "Actions"
-    And I wait until the page is ready
     And I click on "Submission extension" "button"
-    And I wait until the page is ready
     And I set the field "Extended deadline" to "##+1 weeks, 8:00 AM##"
     When I click on "Save" "button" in the "Extended deadline" "dialogue"
     Then I should see "##+1 weeks##%d %B %Y, 8:00 AM##" in the "student student1" "table_row"
@@ -87,9 +81,7 @@ Feature: Deadlines extensions for submissions
 
     # Test extensions can be deleted
     Given I press "Actions"
-    And I wait until the page is ready
     And I click on "Submission extension" "button"
-    And I wait until the page is ready
     And I click on "Delete this extension" "checkbox"
     When I click on "Save" "button" in the "Extended deadline" "dialogue"
     And I click on "Delete" "button" in the "Are you sure?" "dialogue"

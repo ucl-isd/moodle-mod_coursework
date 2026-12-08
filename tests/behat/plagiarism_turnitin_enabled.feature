@@ -51,7 +51,6 @@ Feature: Check that Turnitin shows up in the UI when fully configured.
     Given I am on the "Coursework" "coursework activity" page logged in as "student1"
     And I click on "Upload your submission" "link"
     And I accept the Turnitin EULA if necessary
-    And I wait until the page is ready
     And I wait until "Turnitin may restrict allowed file types to those it can process." "text" exists
     And I upload "mod/coursework/tests/files_for_uploading/Test_document.docx" file to "Upload a file" filemanager
     When I press "Submit and finalise"
@@ -60,7 +59,6 @@ Feature: Check that Turnitin shows up in the UI when fully configured.
     Given I am on the "Coursework" "coursework activity" page logged in as "teacher1"
     # Ensure the table is scrolled into view, since JS loading is not triggered for rows out of view.
     When I hover "table.mod-coursework-submissions-table" "css_element"
-    And I wait until the page is ready
     Then I should see "Turnitin status: Queued" in the "student1" "table_row"
 
     Given I trigger cron
@@ -70,6 +68,5 @@ Feature: Check that Turnitin shows up in the UI when fully configured.
 
     When I am on the "Coursework" "coursework activity" page logged in as "teacher1"
     And I hover "table.mod-coursework-submissions-table" "css_element"
-    And I wait until the page is ready
     Then I should see "Turnitin ID:" in the "student1" "table_row"
     And "[title='GradeMark']" "css_element" should exist in the "student1" "table_row"

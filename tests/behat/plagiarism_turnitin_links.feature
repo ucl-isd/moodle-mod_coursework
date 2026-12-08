@@ -38,7 +38,6 @@ Feature: Check that Turnitin reports are fetched and displayed post page load fr
     Given I am on the "Coursework" "coursework activity" page logged in as "teacher1"
     # Ensure the table is scrolled into view, since JS loading is not triggered for rows out of view.
     And I hover "table.mod-coursework-submissions-table" "css_element"
-    And I wait until the page is ready
     # Now the course specific setting is *on* so I do see the links.
     And I should see "[TURNITIN DUMMY LINKS HTML]"
 
@@ -50,7 +49,6 @@ Feature: Check that Turnitin reports are fetched and displayed post page load fr
     And I set the field "Status" to "Under Investigation"
     And I set the field "Internal comment" to "Test comment"
     And I click on "Save" "button"
-    And I wait until the page is ready
     Then I should see "Flagged for plagiarism" in the table row containing "student1"
     # Now row has been reloaded, we can check that TII still shows.
     And I should see "[TURNITIN DUMMY LINKS HTML]" in the table row containing "student1"

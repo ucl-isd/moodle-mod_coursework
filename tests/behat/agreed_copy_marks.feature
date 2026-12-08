@@ -29,7 +29,6 @@ Feature: Copy a marker's criterion feedback and calculate average marks for the 
     Given I am on the "Guide CW" "coursework activity" page logged in as "admin"
     And I select "Advanced grading" from secondary navigation
     And I set the field "Change active grading method to" to "Marking guide"
-    And I wait until the page is ready
     And I follow "Define new grading form from scratch"
     And I set the following fields to these values:
       | Name | Behat marking guide |
@@ -107,7 +106,6 @@ Feature: Copy a marker's criterion feedback and calculate average marks for the 
     Given I am on the "Rubric CW" "coursework activity" page logged in as "admin"
     And I select "Advanced grading" from secondary navigation
     And I set the field "Change active grading method to" to "Rubric"
-    And I wait until the page is ready
     And I follow "Define new grading form from scratch"
     And I set the following fields to these values:
       | Name        | Behat rubric       |
@@ -118,19 +116,16 @@ Feature: Copy a marker's criterion feedback and calculate average marks for the 
     And I press "Save rubric and make it ready"
     And I am on the "Rubric CW" "coursework activity" page
     And I click on "Add mark" "link" in the "[data-behat-markstage='1']" "css_element"
-    And I wait until the page is ready
     And I grade by filling the rubric with:
       | R1 | 3 | Marker one R1 comment |
       | R2 | 1 | Marker one R2 comment |
     And I press "Save and finalise"
     And I click on "Add mark" "link" in the "[data-behat-markstage='2']" "css_element"
-    And I wait until the page is ready
     And I grade by filling the rubric with:
       | R1 | 1 | Marker two R1 comment |
       | R2 | 2 | Marker two R2 comment |
     And I press "Save and finalise"
     When I follow "Agree marking"
-    And I wait until the page is ready
     # The average grade calculation is only offered for marking guides.
     Then I should not see "Calculate average grade"
     And the rubric level with "1" points is not checked for criterion "R1"
@@ -261,7 +256,6 @@ Feature: Copy a marker's criterion feedback and calculate average marks for the 
     And I am on the "Simple final" "coursework activity" page logged in as "admin"
     And I select "Advanced grading" from secondary navigation
     And I set the field "Change active grading method to" to "Marking guide"
-    And I wait until the page is ready
     And I follow "Define new grading form from scratch"
     And I set the following fields to these values:
       | Name | Behat marking guide |

@@ -72,7 +72,6 @@ Feature: Multiple assessors simple grading form
       | mod/coursework:addagreedgrade | Allow      | teacher | Course       | C1        |
     And I am on the "Coursework" "coursework activity" page
     And I follow "Agree marking"
-    And I wait until the page is ready
     And I set the field "Mark" to "71.1"
     And I press "Save and finalise"
     And I should see "Feedback saved" in the "student1" "table_row"

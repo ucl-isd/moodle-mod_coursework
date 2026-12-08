@@ -27,7 +27,6 @@ Feature: Check that Turnitin functionality is not visible when disabled.
     Given I am on the "Coursework" "coursework activity" page logged in as "teacher1"
     # Ensure the table is scrolled into view, since JS loading is not triggered for rows out of view.
     And I hover "table.mod-coursework-submissions-table" "css_element"
-    And I wait until the page is ready
     And I should not see "[TURNITIN DUMMY LINKS HTML]"
 
   @javascript
@@ -40,6 +39,5 @@ Feature: Check that Turnitin functionality is not visible when disabled.
     And I am on the "Coursework" "coursework activity" page logged in as "teacher1"
     # Ensure the table is scrolled into view, since JS loading is not triggered for rows out of view.
     And I hover "table.mod-coursework-submissions-table" "css_element"
-    And I wait until the page is ready
     # The course specific setting is still off at this point so I do not see the links.
     And I should not see "[TURNITIN DUMMY LINKS HTML]"

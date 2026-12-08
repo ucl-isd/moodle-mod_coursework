@@ -49,9 +49,7 @@ Feature: Marking guide with frequent comments
       | A criteria | 6 |  |
 
     And I click on "Insert frequently used comment" "button" in the "A criteria" "table_row"
-    And I wait "1" seconds
     And I press "Frequent Comment 3"
-    And I wait "1" seconds
     Then the field "A criteria criterion remark" matches value "Frequent Comment 3"
     And I press "Save and finalise"
 
@@ -89,6 +87,5 @@ Feature: Marking guide with frequent comments
     And I follow "Agree marking"
     And I set the field "Mark (0–100)" to "8"
     When I press the enter key
-    And I wait until the page is ready
     # Frequent comments modal not launched.
     Then "#comment_chooser" "css_element" should not exist

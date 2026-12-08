@@ -86,14 +86,12 @@ Feature: Automatic agreement should work where an initial advanced grading strat
   Scenario: Automatic grade calculation should not happen if advanced grading method is used throughout.
     Given I am on the "CW1" "coursework activity" page logged in as "teacher1"
     And I click on "Add mark" "link" in the "[data-behat-markstage='1']" "css_element"
-    And I wait until the page is ready
     And I grade by filling the rubric with:
       | C1 | 3 | Criterion comment |
       | C2 | 2 | Criterion comment |
     And I press "Save and finalise"
     And I am on the "CW1" "coursework activity" page logged in as "teacher2"
     And I click on "Add mark" "link" in the "[data-behat-markstage='2']" "css_element"
-    And I wait until the page is ready
     And I grade by filling the rubric with:
       | C1 | 1 | Criterion comment |
       | C2 | 2 | Criterion comment |
@@ -105,14 +103,12 @@ Feature: Automatic agreement should work where an initial advanced grading strat
   Scenario: Automatic average grade calculation, when final stage uses a different method.
     Given I am on the "CW2" "coursework activity" page logged in as "teacher1"
     And I click on "Add mark" "link" in the "[data-behat-markstage='1']" "css_element"
-    And I wait until the page is ready
     And I grade by filling the rubric with:
       | C1 | 3 | Criterion comment |
       | C2 | 2 | Criterion comment |
     And I press "Save and finalise"
     And I am on the "CW2" "coursework activity" page logged in as "teacher2"
     And I click on "Add mark" "link" in the "[data-behat-markstage='2']" "css_element"
-    And I wait until the page is ready
     And I grade by filling the rubric with:
       | C1 | 1 | Criterion comment |
       | C2 | 2 | Criterion comment |
@@ -124,14 +120,12 @@ Feature: Automatic agreement should work where an initial advanced grading strat
   Scenario: Automatic percentage distance grade calculation, when final stage uses a different method.
     Given I am on the "CW3" "coursework activity" page logged in as "teacher1"
     And I click on "Add mark" "link" in the "[data-behat-markstage='1']" "css_element"
-    And I wait until the page is ready
     And I grade by filling the rubric with:
       | C1 | 3 | Criterion comment |
       | C2 | 2 | Criterion comment |
     And I press "Save and finalise"
     And I am on the "CW3" "coursework activity" page logged in as "teacher2"
     And I click on "Add mark" "link" in the "[data-behat-markstage='2']" "css_element"
-    And I wait until the page is ready
     And I grade by filling the rubric with:
       | C1 | 3 | Criterion comment |
       | C2 | 1 | Criterion comment |

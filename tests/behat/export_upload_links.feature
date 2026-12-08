@@ -38,7 +38,6 @@ Feature: Download and upload buttons on submissions page
     And I should see "Feedback files in a zip"
 
     When I click on "Download" "button"
-    And I wait until the page is ready
     Then I should see "Submitted files"
     And I should see "Marking spreadsheet"
     But I should not see "Final marks"

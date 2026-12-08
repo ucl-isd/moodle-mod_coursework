@@ -78,7 +78,6 @@ Feature: Adding and editing final feedback
     And I should see "Feedback saved" in the "student1" "table_row"
     Then I am on the "Coursework" "coursework activity" page
     And I click on "57" "link" in the "student student1" "table_row"
-    And I wait until the page is ready
     And the field "Mark" matches value "57"
     And the following fields match these values:
       | Feedback | New comment |

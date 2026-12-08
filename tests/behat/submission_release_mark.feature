@@ -57,7 +57,6 @@ Feature: Manager releasing the mark for a single student
     And I click on "Release mark" "link" in the "student student1" "table_row"
     And I should see "Are you sure you want to release the mark for student student1?"
     And I click on "Yes" "button"
-    And I wait until the page is ready
     And I should see "Marks released"
     And I should see "Released" in the "student student1" "table_row"
     And I should not see "Ready for release" in the "student student1" "table_row"
@@ -80,7 +79,6 @@ Feature: Manager releasing the mark for a single student
     And I click on "Release mark" "link" in the "student student1" "table_row"
     And I should see "Are you sure you want to release the mark for student student1?"
     And I click on "Yes" "button"
-    And I wait until the page is ready
     And I should see "Marks released"
     And I should see "Released" in the "student student1" "table_row"
     And I should not see "Released" in the "student student2" "table_row"
