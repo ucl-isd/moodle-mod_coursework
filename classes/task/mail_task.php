@@ -208,14 +208,41 @@ class mail_task extends \core\task\adhoc_task {
             if (!$coursework) {
                 continue;
             }
-            $unmarked = is_array($count) ? ($count['unmarked'] ?? 0) : ($count->unmarked ?? 0);
+            $count = (object)$count;
+            $unmarked = $count->unmarked ?? 0;
             $itemstring = get_string("reminder:email:{$type}:item", 'mod_coursework', $unmarked);
             $activities[] = \html_writer::link(
                 new \moodle_url('/mod/coursework/view.php', ['id' => $coursework->get_course_module()->id]),
                 format_string($coursework->name),
-            ) . $itemstring;
+            ) . $itemstring . $this->build_marker_breakdown((array)($count->markers ?? []));
         }
         return implode('<br>', $activities);
+    }
+
+    /**
+     * Build HTML content for the per-marker breakdown of outstanding marking shown to managers.
+     * @param array $markers List of ['userid' => int, 'unmarked' => int].
+     * @return string
+     */
+    private function build_marker_breakdown(array $markers): string {
+        $rows = [];
+        foreach ($markers as $marker) {
+            $marker = (object)$marker;
+            $user = \core_user::get_user((int)$marker->userid);
+            if (!$user || $user->deleted) {
+                continue;
+            }
+            $a = (object)['name' => fullname($user), 'count' => (int)$marker->unmarked];
+            $identifier = $a->count === 1 ? 'reminder:email:marker:item:single' : 'reminder:email:marker:item';
+            $rows[$a->name . '-' . $user->id] = get_string($identifier, 'mod_coursework', $a);
+        }
+        if (!$rows) {
+            return '';
+        }
+        ksort($rows, SORT_NATURAL | SORT_FLAG_CASE);
+        $items = array_map(fn($row) => \html_writer::tag('li', $row), $rows);
+        return '<br>' . get_string('reminder:email:markers', 'mod_coursework') .
+            \html_writer::tag('ul', implode('', $items));
     }
 
     /**
