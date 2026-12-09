@@ -87,7 +87,7 @@ jobs:
         run: exit 1
 
   test:
-    name: test (${{ matrix.php }}, ${{ matrix.moodle-branch }}, ${{ matrix.database }}${{ matrix.behat && ', behat' || '' }})
+    name: test (${{ matrix.php }}, ${{ matrix.moodle-branch }}, ${{ matrix.database }}${{ matrix.phpunit && ', phpunit' || '' }}${{ matrix.behat && format(', behat {0}', matrix.behat) || '' }})
     runs-on: ubuntu-24.04
 
     services:
@@ -115,31 +115,54 @@ jobs:
       matrix:
         # PHPUnit runs against every branch and database. Behat exercises the UI, which
         # rarely differs between databases, so it runs against one database per branch.
+        # Behat is split in two on the @javascript tag: the scenarios without JavaScript are
+        # quick, so they share a job with PHPUnit, and the JavaScript scenarios get their own.
         include:
           - php: '8.3'
             moodle-branch: 'main'
             database: 'mariadb'
-            behat: false
+            phpunit: true
+            behat: ''
           - php: '8.3'
             moodle-branch: 'main'
             database: 'pgsql'
-            behat: true
+            phpunit: true
+            behat: 'nojs'
+          - php: '8.3'
+            moodle-branch: 'main'
+            database: 'pgsql'
+            phpunit: false
+            behat: 'js'
           - php: '8.3'
             moodle-branch: 'MOODLE_502_STABLE'
             database: 'mariadb'
-            behat: true
+            phpunit: true
+            behat: 'nojs'
+          - php: '8.3'
+            moodle-branch: 'MOODLE_502_STABLE'
+            database: 'mariadb'
+            phpunit: false
+            behat: 'js'
           - php: '8.3'
             moodle-branch: 'MOODLE_502_STABLE'
             database: 'pgsql'
-            behat: false
+            phpunit: true
+            behat: ''
           - php: '8.3'
             moodle-branch: 'MOODLE_405_STABLE'
             database: 'mariadb'
-            behat: false
+            phpunit: true
+            behat: ''
           - php: '8.3'
             moodle-branch: 'MOODLE_405_STABLE'
             database: 'pgsql'
-            behat: true
+            phpunit: true
+            behat: 'nojs'
+          - php: '8.3'
+            moodle-branch: 'MOODLE_405_STABLE'
+            database: 'pgsql'
+            phpunit: false
+            behat: 'js'
 
     steps:
       - name: Check out repository code
@@ -178,13 +201,15 @@ jobs:
           # MOODLE_APP: 'true'
 
       - name: PHPUnit tests
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.phpunit }}
         run: moodle-plugin-ci phpunit --fail-on-warning
 
       - name: Behat features
         id: behat
         if: ${{ !cancelled() && matrix.behat }}
-        run: moodle-plugin-ci behat --profile chrome --scss-deprecations
+        run: moodle-plugin-ci behat --profile chrome --scss-deprecations --tags="$TAGS"
+        env:
+          TAGS: ${{ matrix.behat == 'js' && '@mod_coursework&&@javascript' || '@mod_coursework&&~@javascript' }}
 
       - name: Upload Behat Faildump
         if: ${{ failure() && steps.behat.outcome == 'failure' }}
