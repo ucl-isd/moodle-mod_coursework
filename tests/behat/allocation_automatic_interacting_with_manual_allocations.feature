@@ -53,9 +53,10 @@ Feature: Automatically allocations interacting with manually allocated students
   Scenario: Automatic allocations should wipe the older automatic allocations
     Given I am on the "Coursework" "coursework activity" page
     And I navigate to "Allocate markers" in current page administration
-    And I set the following fields to these values:
-      | Choose marker assessor_1 | teacher teacher2 |
-      | Pinned                   | 0                |
+    # Choosing a marker saves and pins the allocation with AJAX, and the Pinned checkbox only appears once that
+    # has finished. Separate steps make Behat wait for it, so the unpinning cannot overtake it.
+    And I set the field "Choose marker assessor_1" to "teacher teacher2"
+    And I set the field "Pinned" to "0"
 
     When I am on the "Coursework" "coursework activity" page
     Then I should see "teacher teacher2" in the "student student1" "table_row"
