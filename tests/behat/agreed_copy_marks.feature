@@ -139,21 +139,18 @@ Feature: Copy a marker's criterion feedback and calculate average marks for the 
       | Analysis  | 1      | Fail:10, Pass:20, Merit:30 |
     And I am on the "Ranged CW" "coursework activity" page logged in as "admin"
     And I click on "Add mark" "link" in the "[data-behat-markstage='1']" "css_element"
-    And I wait until the page is ready
     And I set the mark of the "Knowledge" ranged criterion to "25"
     And I set the field with xpath "//textarea[starts-with(@aria-label, 'Remark for criterion Knowledge:')]" to "Marker one Knowledge comment"
     And I set the mark of the "Analysis" ranged criterion to "5"
     And I set the field with xpath "//textarea[starts-with(@aria-label, 'Remark for criterion Analysis:')]" to "Marker one Analysis comment"
     And I press "Save and finalise"
     And I click on "Add mark" "link" in the "[data-behat-markstage='2']" "css_element"
-    And I wait until the page is ready
     And I set the mark of the "Knowledge" ranged criterion to "15"
     And I set the field with xpath "//textarea[starts-with(@aria-label, 'Remark for criterion Knowledge:')]" to "Marker two Knowledge comment"
     And I set the mark of the "Analysis" ranged criterion to "28"
     And I set the field with xpath "//textarea[starts-with(@aria-label, 'Remark for criterion Analysis:')]" to "Marker two Analysis comment"
     And I press "Save and finalise"
     When I follow "Agree marking"
-    And I wait until the page is ready
     Then the mark of the "Knowledge" ranged criterion should be ""
     And no level of the "Knowledge" ranged criterion should be selected
     And the field with xpath "//textarea[starts-with(@aria-label, 'Remark for criterion Knowledge:')]" matches value ""
@@ -203,7 +200,6 @@ Feature: Copy a marker's criterion feedback and calculate average marks for the 
     # (20 + 16) / 60 = 60%.
     Then I should see "60" in the "[data-behat-markstage='final_agreed']" "css_element"
     And I click on "[data-behat-markstage='final_agreed'] a" "css_element"
-    And I wait until the page is ready
     And the field with xpath "//textarea[starts-with(@aria-label, 'Remark for criterion Knowledge:')]" matches multiline:
       """
       Marker two Knowledge comment
