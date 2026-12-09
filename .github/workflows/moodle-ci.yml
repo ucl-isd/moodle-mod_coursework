@@ -40,6 +40,23 @@ jobs:
           ini-values: max_input_vars=5000, opcache.enable_cli=1
           coverage: none
 
+      # Composer and npm download Moodle's dependencies on every run. Keep their download caches, refreshed
+      # weekly, so jobs install from local copies. The installed packages still come from Moodle's lock files.
+      - name: Work out the dependency cache key
+        id: depscache
+        run: |
+          echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+          echo "composer=$(composer config --global cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Composer and npm downloads
+        uses: actions/cache@v6
+        with:
+          path: |
+            ${{ steps.depscache.outputs.composer }}
+            ~/.npm/_cacache
+          key: deps-MOODLE_502_STABLE-${{ steps.depscache.outputs.week }}
+          restore-keys: deps-MOODLE_502_STABLE-
+
       - name: Initialise moodle-plugin-ci
         run: |
           composer create-project -n --no-dev --prefer-dist moodlehq/moodle-plugin-ci ci ^4
@@ -180,6 +197,23 @@ jobs:
           # If you are not using code coverage, keep "none". Otherwise, use "pcov" (Moodle 3.10 and up) or "xdebug".
           # If you try to use code coverage with "none", it will fallback to phpdbg (which has known problems).
           coverage: none
+
+      # Composer and npm download Moodle's dependencies on every run. Keep their download caches, refreshed
+      # weekly, so jobs install from local copies. The installed packages still come from Moodle's lock files.
+      - name: Work out the dependency cache key
+        id: depscache
+        run: |
+          echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+          echo "composer=$(composer config --global cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Composer and npm downloads
+        uses: actions/cache@v6
+        with:
+          path: |
+            ${{ steps.depscache.outputs.composer }}
+            ~/.npm/_cacache
+          key: deps-${{ matrix.moodle-branch }}-${{ steps.depscache.outputs.week }}
+          restore-keys: deps-${{ matrix.moodle-branch }}-
 
       - name: Initialise moodle-plugin-ci
         run: |
