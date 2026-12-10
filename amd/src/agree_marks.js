@@ -124,7 +124,8 @@ export const init = async(args) => {
 
             // Marking guide.
             if (args.method === 'marking_guide') {
-                const scoreInput = row.querySelector('td.score input');
+                const scoreInputs = row.querySelectorAll('td.score input');
+                const scoreInput = scoreInputs[scoreInputs.length - 1];
                 if (scoreInput) {
                     scoreInput.value = avg;
                     scoreInput.dispatchEvent(new Event('input', {bubbles: true}));
