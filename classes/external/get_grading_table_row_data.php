@@ -58,7 +58,6 @@ class get_grading_table_row_data extends external_api {
      * @throws \invalid_parameter_exception
      */
     public static function execute(int $courseworkid, int $allocatableid, string $allocatabletype): array {
-        global $PAGE;
         $params = self::validate_parameters(
             self::execute_parameters(),
             [
@@ -88,7 +87,7 @@ class get_grading_table_row_data extends external_api {
         }
 
         // The export function contains a capability check so we don't have an extra one here.
-        $PAGE->set_context($coursework->get_context());
+        self::validate_context($coursework->get_context());
         $rowdata = grading_report_renderer::export_one_row_data(
             $coursework,
             $allocatableid,
