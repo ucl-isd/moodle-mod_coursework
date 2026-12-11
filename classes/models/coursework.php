@@ -1502,7 +1502,16 @@ class coursework extends table_base {
      */
     public function get_students() {
         $users = [];
-        $rawusers = get_enrolled_users($this->get_context(), 'mod/coursework:submit');
+        $rawusers = get_enrolled_users(
+            $this->get_context(),
+            'mod/coursework:submit',
+            0,
+            'u.*',
+            null,
+            0,
+            0,
+            true
+        );
 
         // filter students who are restricted from the coursework
         $cm = $this->get_course_module();
