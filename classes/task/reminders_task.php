@@ -46,7 +46,7 @@ class reminders_task extends scheduled_task {
     public const UPCOMING_DAYS = 5;
 
     /** @var string Capability which identifies a manager on an activity, who is reminded about all submissions. */
-    public const MANAGER_CAPABILITY = 'mod/coursework:moderate';
+    public const MANAGER_CAPABILITY = 'mod/coursework:administergrades';
 
     /** @var array Cache of activity-wide unmarked counts, keyed by type then coursework id. */
     private array $totalunmarked = [];
