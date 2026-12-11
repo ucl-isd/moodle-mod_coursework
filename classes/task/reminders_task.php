@@ -160,7 +160,7 @@ class reminders_task extends scheduled_task {
                 $breakdown = $this->get_marker_breakdown($markerdata);
                 foreach ($managerdata as $userid => $userdata) {
                     $managerdata[$userid]['markers'] = $breakdown;
-                    $managerdata[$userid]['unallocated'] = $this->count_all_unallocated($coursework);
+                    $managerdata[$userid]['unallocated'] = $coursework->count_all_unallocated_submissions();
                 }
             }
 
@@ -174,26 +174,6 @@ class reminders_task extends scheduled_task {
         }
 
         return $data;
-    }
-
-    /**
-     * Count the number of finaised submissions which are not yet allocated to a marker.
-     * @param coursework $coursework
-     * @return int
-     */
-    private function count_all_unallocated(coursework $coursework): int {
-        global $DB;
-        return $DB->count_records_sql("
-            SELECT COUNT(s.id)
-              FROM {coursework_submissions} s
-         LEFT JOIN {coursework_allocation_pairs} ap ON (ap.allocatabletype = s.allocatabletype AND ap.allocatableid = s.allocatableid)
-             WHERE s.courseworkid = :coursework
-               AND s.finalisedstatus = :finalisedstatus
-               AND ap.id IS NULL
-       ", [
-            'coursework' => $coursework->id,
-            'finalisedstatus' => submission::FINALISED_STATUS_FINALISED,
-        ]);
     }
 
     /**
@@ -241,61 +221,10 @@ class reminders_task extends scheduled_task {
     private function count_all_unmarked(string $type, coursework $coursework): int {
         if (!isset($this->totalunmarked[$type][$coursework->id])) {
             $this->totalunmarked[$type][$coursework->id] = ($type === self::TYPE_AGREED)
-                ? $this->count_all_unmarked_agreed($coursework)
-                : $this->count_all_unmarked_initial($coursework);
+                ? $coursework->count_all_unmarked_agreed_submissions()
+                : $coursework->count_all_unmarked_initial_submissions();
         }
         return $this->totalunmarked[$type][$coursework->id];
-    }
-
-    /**
-     * Count the unique finalised submissions on an activity which are still missing any of their initial marks.
-     * Draft marks don't count as marked. If sampling is enabled, only the stages in the sample are required.
-     * @param coursework $coursework
-     * @return int
-     */
-    private function count_all_unmarked_initial(coursework $coursework): int {
-        $submissions = submission::find_all([
-            'courseworkid' => $coursework->id,
-            'finalisedstatus' => submission::FINALISED_STATUS_FINALISED,
-        ]);
-        $unmarked = 0;
-        foreach ($submissions as $submission) {
-            $marked = array_filter(
-                $submission->get_assessor_feedbacks(),
-                fn($feedback) => $feedback->finalised && str_starts_with($feedback->stageidentifier, 'assessor_')
-            );
-            if (count($marked) < $submission->max_number_of_feedbacks()) {
-                $unmarked++;
-            }
-        }
-        return $unmarked;
-    }
-
-    /**
-     * Count all the finalised submissions on an activity without a finalised agreed mark.
-     * @param coursework $coursework
-     * @return int
-     */
-    private function count_all_unmarked_agreed(coursework $coursework): int {
-        global $DB;
-        return $DB->count_records_sql("
-            SELECT COUNT(DISTINCT s.id)
-              FROM {coursework_submissions} s
-             WHERE s.courseworkid = :courseworkid
-                   AND s.finalisedstatus = :finalisedstatus
-                   AND NOT EXISTS (
-                       SELECT 1
-                         FROM {coursework_feedbacks} f
-                        WHERE f.submissionid = s.id
-                          AND f.stageidentifier = :stageidentifier
-                          AND f.finalised = :feedbackfinalised
-                   )
-        ", [
-            'courseworkid' => $coursework->id,
-            'finalisedstatus' => submission::FINALISED_STATUS_FINALISED,
-            'stageidentifier' => 'final_agreed_1',
-            'feedbackfinalised' => 1,
-        ]);
     }
 
     /**
