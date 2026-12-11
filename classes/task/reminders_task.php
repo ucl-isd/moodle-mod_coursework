@@ -160,6 +160,7 @@ class reminders_task extends scheduled_task {
                 $breakdown = $this->get_marker_breakdown($markerdata);
                 foreach ($managerdata as $userid => $userdata) {
                     $managerdata[$userid]['markers'] = $breakdown;
+                    $managerdata[$userid]['unallocated'] = $this->count_all_unallocated($coursework);
                 }
             }
 
@@ -173,6 +174,26 @@ class reminders_task extends scheduled_task {
         }
 
         return $data;
+    }
+
+    /**
+     * Count the number of finaised submissions which are not yet allocated to a marker.
+     * @param coursework $coursework
+     * @return int
+     */
+    private function count_all_unallocated(coursework $coursework): int {
+        global $DB;
+        return $DB->count_records_sql("
+            SELECT COUNT(s.id)
+              FROM {coursework_submissions} s
+         LEFT JOIN {coursework_allocation_pairs} ap ON (ap.allocatabletype = s.allocatabletype AND ap.allocatableid = s.allocatableid)
+             WHERE s.courseworkid = :coursework
+               AND s.finalisedstatus = :finalisedstatus
+               AND ap.id IS NULL
+       ", [
+            'coursework' => $coursework->id,
+            'finalisedstatus' => submission::FINALISED_STATUS_FINALISED,
+        ]);
     }
 
     /**
