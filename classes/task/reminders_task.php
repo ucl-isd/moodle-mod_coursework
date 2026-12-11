@@ -19,7 +19,7 @@ namespace mod_coursework\task;
 use core\task\scheduled_task;
 use mod_coursework\mailer;
 use mod_coursework\models\coursework;
-use stdClass;
+use mod_coursework\models\submission;
 
 /**
  * Reminder notifications scheduled task.
@@ -44,6 +44,12 @@ class reminders_task extends scheduled_task {
 
     /** @var int Number of days ahead to look for upcoming deadlines. */
     public const UPCOMING_DAYS = 5;
+
+    /** @var string Capability which identifies a manager on an activity, who is reminded about all submissions. */
+    public const MANAGER_CAPABILITY = 'mod/coursework:administergrades';
+
+    /** @var array Cache of activity-wide unmarked counts, keyed by type then coursework id. */
+    private array $totalunmarked = [];
 
     #[\Override]
     public function get_name(): string {
@@ -90,10 +96,14 @@ class reminders_task extends scheduled_task {
     /**
      * Find the users who need reminding about a given type of marking deadline within a time window.
      *
+     * Markers are reminded about the submissions they are responsible for (their allocated ones, if allocation is
+     * enabled). Managers (users with the MANAGER_CAPABILITY) are reminded about all submissions on the activity.
+     *
      * @param string $type One of the TYPE_ constants.
      * @param int $from Start of the deadline window (inclusive).
      * @param int $to End of the deadline window (inclusive).
-     * @return array Keyed by user id, then coursework id, containing ['unmarked' => int].
+     * @return array Keyed by user id, then coursework id, containing ['unmarked' => int], plus for managers on
+     *               activities with allocation enabled, 'markers' => list of ['userid' => int, 'unmarked' => int].
      */
     private function get_reminder_data(string $type, int $from, int $to): array {
         global $DB;
@@ -125,24 +135,36 @@ class reminders_task extends scheduled_task {
 
             $context = \core\context\module::instance($coursework->get_course_module()->id);
             $markers = get_users_by_capability($context, $capabilities);
+            $managers = get_users_by_capability($context, self::MANAGER_CAPABILITY, 'u.id');
 
             // If either the course or the users is empty for some reason, just skip this activity.
-            if (!$courses[$activity->course] || !$markers) {
+            if (!$courses[$activity->course] || (!$markers && !$managers)) {
                 continue;
             }
 
-            if ($type === self::TYPE_AGREED) {
-                $activitydata = $this->get_data_for_agreed_marking_deadline_reminders(
-                    $coursework,
-                    $markers
-                );
-            } else {
-                $activitydata = $this->get_data_for_initial_marking_deadline_reminders(
-                    $coursework,
-                    $courses[$activity->course],
-                    $markers
-                );
+            $markerdata = [];
+            if ($markers) {
+                if ($type === self::TYPE_AGREED) {
+                    $markerdata = $this->get_data_for_agreed_marking_deadline_reminders($coursework, $markers);
+                } else {
+                    $markerdata = $this->get_data_for_initial_marking_deadline_reminders($coursework, $markers);
+                }
             }
+
+            // Managers see the count for all submissions on the activity. This covers everything a marker would see,
+            // so it takes precedence for any user who is both a manager and a marker.
+            $managerdata = $this->get_data_for_manager_reminders($type, $coursework, $managers);
+
+            // With allocation enabled, managers also get a breakdown of the marking outstanding per marker.
+            if ($managerdata && $coursework->allocationenabled) {
+                $breakdown = $this->get_marker_breakdown($markerdata);
+                foreach ($managerdata as $userid => $userdata) {
+                    $managerdata[$userid]['markers'] = $breakdown;
+                    $managerdata[$userid]['unallocated'] = $coursework->count_all_unallocated_submissions();
+                }
+            }
+
+            $activitydata = $managerdata + $markerdata;
 
             foreach ($activitydata as $userid => $userdata) {
                 if ($userdata['unmarked'] > 0) {
@@ -155,17 +177,63 @@ class reminders_task extends scheduled_task {
     }
 
     /**
+     * For a given activity, find out how many submissions each manager needs reminding about.
+     * Managers are reminded about all submissions on the activity, regardless of marker allocation.
+     * @param string $type One of the TYPE_ constants.
+     * @param coursework $coursework
+     * @param array $managers
+     * @return array Keyed by user id, containing ['unmarked' => int].
+     */
+    private function get_data_for_manager_reminders(string $type, coursework $coursework, array $managers): array {
+        if (!$managers) {
+            return [];
+        }
+        $unmarked = $this->count_all_unmarked($type, $coursework);
+        $return = [];
+        foreach ($managers as $manager) {
+            $return[$manager->id] = ['unmarked' => $unmarked];
+        }
+        return $return;
+    }
+
+    /**
+     * Build the per-marker breakdown of outstanding marking, for markers who still have something to mark.
+     * This is a list rather than keyed by user id, so it survives being JSON encoded into the adhoc task.
+     * @param array $markerdata Keyed by user id, containing ['unmarked' => int].
+     * @return array List of ['userid' => int, 'unmarked' => int].
+     */
+    private function get_marker_breakdown(array $markerdata): array {
+        $breakdown = [];
+        foreach ($markerdata as $userid => $userdata) {
+            if ($userdata['unmarked'] > 0) {
+                $breakdown[] = ['userid' => (int)$userid, 'unmarked' => (int)$userdata['unmarked']];
+            }
+        }
+        return $breakdown;
+    }
+
+    /**
+     * Count all the submissions on an activity which still need marking for the given reminder type.
+     * @param string $type One of the TYPE_ constants.
+     * @param coursework $coursework
+     * @return int
+     */
+    private function count_all_unmarked(string $type, coursework $coursework): int {
+        if (!isset($this->totalunmarked[$type][$coursework->id])) {
+            $this->totalunmarked[$type][$coursework->id] = ($type === self::TYPE_AGREED)
+                ? $coursework->count_all_unmarked_agreed_submissions()
+                : $coursework->count_all_unmarked_initial_submissions();
+        }
+        return $this->totalunmarked[$type][$coursework->id];
+    }
+
+    /**
      * For a given activity on a course, find out which users need initial marking reminders, and for how many submissions.
      * @param coursework $coursework
-     * @param stdClass $course
      * @param array $users
      * @return array
      */
-    private function get_data_for_initial_marking_deadline_reminders(
-        coursework $coursework,
-        stdClass $course,
-        array $users
-    ): array {
+    private function get_data_for_initial_marking_deadline_reminders(coursework $coursework, array $users): array {
         global $DB;
 
         $return = [];
@@ -190,7 +258,7 @@ class reminders_task extends scheduled_task {
             ", [
                     'courseworkid' => $coursework->id,
                     'assessorid' => $user->id,
-                    'finalisedstatus' => \mod_coursework\models\submission::FINALISED_STATUS_FINALISED,
+                    'finalisedstatus' => submission::FINALISED_STATUS_FINALISED,
                 ]);
                 $return[$user->id] = [
                     'unmarked' => $unmarked,
@@ -198,12 +266,10 @@ class reminders_task extends scheduled_task {
             }
         } else {
             // We can just use all the markers.
-            $cm = get_coursemodule_from_instance('coursework', $coursework->id, $course->id);
-            $audit = new \mod_coursework\audit($cm->id);
-            $summary = $audit->get_marking_summary();
+            $unmarked = $this->count_all_unmarked(self::TYPE_INITIAL, $coursework);
             foreach ($users as $user) {
                 $return[$user->id] = [
-                    'unmarked' => $summary['unmarked'],
+                    'unmarked' => $unmarked,
                 ];
             }
         }
@@ -213,7 +279,6 @@ class reminders_task extends scheduled_task {
     /**
      * For a given activity on a course, find out which users need agreed-mark reminders, and for how many submissions.
      * @param coursework $coursework
-     * @param stdClass $course
      * @param array $users
      * @return array
      */
@@ -245,7 +310,7 @@ class reminders_task extends scheduled_task {
                     'courseworkid' => $coursework->id,
                     'assessorid' => $user->id,
                     'stageidentifier' => 'final_agreed_1',
-                    'finalisedstatus' => \mod_coursework\models\submission::FINALISED_STATUS_FINALISED,
+                    'finalisedstatus' => submission::FINALISED_STATUS_FINALISED,
                 ]);
 
                 $return[$user->id] = ['unmarked' => $unmarked];
@@ -254,24 +319,7 @@ class reminders_task extends scheduled_task {
         }
 
         // Otherwise, count any submissions on the coursework without the agreed final mark.
-        $total = $DB->count_records_sql("
-            SELECT COUNT(DISTINCT s.id)
-              FROM {coursework_submissions} s
-             WHERE s.courseworkid = :courseworkid
-                   AND s.finalisedstatus = :finalisedstatus
-                   AND NOT EXISTS (
-                       SELECT 1
-                         FROM {coursework_feedbacks} f
-                        WHERE f.submissionid = s.id
-                          AND f.stageidentifier = :stageidentifier
-                          AND f.finalised = :feedbackfinalised
-                   )
-        ", [
-            'courseworkid' => $coursework->id,
-            'finalisedstatus' => \mod_coursework\models\submission::FINALISED_STATUS_FINALISED,
-            'stageidentifier' => 'final_agreed_1',
-            'feedbackfinalised' => 1,
-        ]);
+        $total = $this->count_all_unmarked(self::TYPE_AGREED, $coursework);
 
         foreach ($users as $user) {
             $return[$user->id] = ['unmarked' => $total];

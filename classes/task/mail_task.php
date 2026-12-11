@@ -180,7 +180,7 @@ class mail_task extends \core\task\adhoc_task {
                     continue;
                 }
                 $heading = get_string("reminder:email:{$type}:{$period}", 'mod_coursework', $upcomingdays);
-                $sections[] = \html_writer::tag('b', $heading) . '<br><br>' . $list;
+                $sections[] = \html_writer::tag('b', $heading) . '<br><br>' . $list . '<br><br>';
             }
         }
 
@@ -190,7 +190,7 @@ class mail_task extends \core\task\adhoc_task {
         }
 
         $subject = get_string('reminder:email:subject', 'mod_coursework');
-        $body = get_string('reminder:email:body', 'mod_coursework', implode('<br><br>', $sections));
+        $body = get_string('reminder:email:body', 'mod_coursework', implode('', $sections));
         $mailer = new mailer();
         $mailer->send_marking_reminder($user, $subject, $body);
     }
@@ -208,14 +208,49 @@ class mail_task extends \core\task\adhoc_task {
             if (!$coursework) {
                 continue;
             }
-            $unmarked = is_array($count) ? ($count['unmarked'] ?? 0) : ($count->unmarked ?? 0);
+            $count = (object)$count;
+            $unmarked = $count->unmarked ?? 0;
             $itemstring = get_string("reminder:email:{$type}:item", 'mod_coursework', $unmarked);
             $activities[] = \html_writer::link(
                 new \moodle_url('/mod/coursework/view.php', ['id' => $coursework->get_course_module()->id]),
                 format_string($coursework->name),
-            ) . $itemstring;
+            ) . $itemstring . $this->build_marker_breakdown($count);
         }
         return implode('<br>', $activities);
+    }
+
+    /**
+     * Build HTML content for the per-marker breakdown of outstanding marking shown to managers.
+     * @param object $data
+     * @return string
+     */
+    private function build_marker_breakdown($data): string {
+        $markers = (isset($data->markers)) ? (array)$data->markers : [];
+        if (!$markers) {
+            return '';
+        }
+        $rows = [];
+        foreach ($markers as $marker) {
+            $marker = (object)$marker;
+            $user = \core_user::get_user((int)$marker->userid);
+            if (!$user || $user->deleted || $user->suspended) {
+                continue;
+            }
+            $a = (object)['name' => fullname($user), 'email' => $user->email, 'count' => (int)$marker->unmarked];
+            $identifier = $a->count === 1 ? 'reminder:email:marker:item:single' : 'reminder:email:marker:item';
+            $rows[$a->name . '-' . $user->id] = get_string($identifier, 'mod_coursework', $a);
+        }
+
+        // We also want the unallocated ones listed.
+        $rows['unallocated'] = get_string('reminder:email:marker:item:unallocated', 'mod_coursework', ['count' => $data->unallocated]);
+
+        if (!$rows) {
+            return '';
+        }
+        ksort($rows, SORT_NATURAL | SORT_FLAG_CASE);
+        $items = array_map(fn($row) => \html_writer::tag('li', $row), $rows);
+        return '<br>' . get_string('reminder:email:markers', 'mod_coursework') .
+            \html_writer::tag('ul', implode('', $items));
     }
 
     /**

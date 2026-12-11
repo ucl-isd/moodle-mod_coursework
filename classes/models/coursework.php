@@ -2733,4 +2733,72 @@ class coursework extends table_base {
         // Reverse the array so it's lowest to highest (probably - if the config setting is correctly formatted).
         return array_reverse($boundaries);
     }
+
+    /**
+     * Count all the finalised submissions on an activity without a finalised agreed mark.
+     * @return int
+     */
+    public function count_all_unmarked_agreed_submissions(): int {
+        global $DB;
+        return $DB->count_records_sql("
+            SELECT COUNT(DISTINCT s.id)
+              FROM {coursework_submissions} s
+             WHERE s.courseworkid = :courseworkid
+                   AND s.finalisedstatus = :finalisedstatus
+                   AND NOT EXISTS (
+                       SELECT 1
+                         FROM {coursework_feedbacks} f
+                        WHERE f.submissionid = s.id
+                          AND f.stageidentifier = :stageidentifier
+                          AND f.finalised = :feedbackfinalised
+                   )
+        ", [
+            'courseworkid' => $this->id,
+            'finalisedstatus' => submission::FINALISED_STATUS_FINALISED,
+            'stageidentifier' => 'final_agreed_1',
+            'feedbackfinalised' => 1,
+        ]);
+    }
+
+    /**
+     * Count the unique finalised submissions on an activity which are still missing any of their initial marks.
+     * Draft marks don't count as marked. If sampling is enabled, only the stages in the sample are required.
+     * @return int
+     */
+    public function count_all_unmarked_initial_submissions(): int {
+        $submissions = submission::find_all([
+            'courseworkid' => $this->id,
+            'finalisedstatus' => submission::FINALISED_STATUS_FINALISED,
+        ]);
+        $unmarked = 0;
+        foreach ($submissions as $submission) {
+            $marked = array_filter(
+                $submission->get_assessor_feedbacks(),
+                fn($feedback) => $feedback->finalised && str_starts_with($feedback->stageidentifier, 'assessor_')
+            );
+            if (count($marked) < $submission->max_number_of_feedbacks()) {
+                $unmarked++;
+            }
+        }
+        return $unmarked;
+    }
+
+    /**
+     * Count the number of finaised submissions which are not yet allocated to a marker.
+     * @return int
+     */
+    public function count_all_unallocated_submissions(): int {
+        global $DB;
+        return $DB->count_records_sql("
+            SELECT COUNT(s.id)
+              FROM {coursework_submissions} s
+         LEFT JOIN {coursework_allocation_pairs} ap ON (ap.allocatabletype = s.allocatabletype AND ap.allocatableid = s.allocatableid)
+             WHERE s.courseworkid = :coursework
+               AND s.finalisedstatus = :finalisedstatus
+               AND ap.id IS NULL
+       ", [
+            'coursework' => $this->id,
+            'finalisedstatus' => submission::FINALISED_STATUS_FINALISED,
+        ]);
+    }
 }

@@ -641,6 +641,10 @@ Our records indicate that you have outstanding marking for the assessments below
 $string['reminder:email:initial:item'] = ' - {$a} submissions awaiting marking and agreement';
 $string['reminder:email:initial:today'] = 'Initial marking due today:';
 $string['reminder:email:initial:upcoming'] = 'Initial marking due within the next {$a} days:';
+$string['reminder:email:marker:item'] = '{$a->name} ({$a->email}): {$a->count} submissions';
+$string['reminder:email:marker:item:single'] = '{$a->name} ({$a->email}): {$a->count} submission';
+$string['reminder:email:marker:item:unallocated'] = '{$a->count} unallocated submissions';
+$string['reminder:email:markers'] = 'Marker:';
 $string['reminder:email:subject'] = 'Outstanding Moodle Marking: Action Required';
 $string['remove_filter'] = 'Remove filter: ';
 $string['removeappraisal'] = 'Remove moderator outcome';
