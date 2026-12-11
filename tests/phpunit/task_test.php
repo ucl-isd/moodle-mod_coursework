@@ -838,7 +838,7 @@ final class task_test extends \advanced_testcase {
 
         // A role which can only moderate, assigned at course level, and with no marking capabilities.
         $roleid = $this->getDataGenerator()->create_role(['shortname' => 'courseworkmanager']);
-        assign_capability('mod/coursework:moderate', CAP_ALLOW, $roleid, \context_course::instance($course->id));
+        assign_capability('mod/coursework:administergrades', CAP_ALLOW, $roleid, \context_course::instance($course->id));
         $manager = $this->getDataGenerator()->create_and_enrol($course, 'student');
         role_assign($roleid, $manager->id, \context_course::instance($course->id));
 

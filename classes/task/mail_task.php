@@ -190,7 +190,7 @@ class mail_task extends \core\task\adhoc_task {
         }
 
         $subject = get_string('reminder:email:subject', 'mod_coursework');
-        $body = get_string('reminder:email:body', 'mod_coursework', implode('<br><br>', $sections));
+        $body = get_string('reminder:email:body', 'mod_coursework', implode('', $sections));
         $mailer = new mailer();
         $mailer->send_marking_reminder($user, $subject, $body);
     }
