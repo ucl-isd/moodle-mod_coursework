@@ -139,7 +139,8 @@ export const init = async(args) => {
 
             // Marking guide.
             if (args.method === 'guide') {
-                input = row.querySelector('td.score input');
+                const scoreInputs = row.querySelectorAll('td.score input');
+                input = scoreInputs[scoreInputs.length - 1];
             } else if (args.method === 'rubric_ranges') {
                 input = row.querySelector('td.points input');
             }
