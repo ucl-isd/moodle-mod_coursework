@@ -241,13 +241,14 @@ class mail_task extends \core\task\adhoc_task {
             $rows[$a->name . '-' . $user->id] = get_string($identifier, 'mod_coursework', $a);
         }
 
-        // We also want the unallocated ones listed.
-        $rows['unallocated'] = get_string('reminder:email:marker:item:unallocated', 'mod_coursework', ['count' => $data->unallocated]);
-
         if (!$rows) {
             return '';
         }
         ksort($rows, SORT_NATURAL | SORT_FLAG_CASE);
+
+        // We also want the unallocated ones listed.
+        $rows['unallocated'] = get_string('reminder:email:marker:item:unallocated', 'mod_coursework', ['count' => $data->unallocated]);
+
         $items = array_map(fn($row) => \html_writer::tag('li', $row), $rows);
         return '<br>' . get_string('reminder:email:markers', 'mod_coursework') .
             \html_writer::tag('ul', implode('', $items));

@@ -672,7 +672,7 @@ final class task_test extends \advanced_testcase {
         $this->assertStringContainsString($coursework->name, $body);
         $this->assertStringContainsString('3 submissions awaiting marking and agreement', $body);
         $this->assertMatchesRegularExpression(
-            '/Marker:.*Beth Jones: 2 submissions.*Steve Smith: 1 submission\b/',
+            '/Marker:.*Beth Jones \(.*?\): 2 submissions.*Steve Smith \(.*?\): 1 submission\b/',
             $body
         );
         $this->assertStringNotContainsString('Clarise', $body);
@@ -821,7 +821,7 @@ final class task_test extends \advanced_testcase {
             $this->assertStringContainsString('Agreed marking due within the next 5 days', $body);
             $this->assertStringContainsString('3 submission(s) awaiting agreed final marking', $body);
             $this->assertStringNotContainsString('1 submission(s) awaiting agreed final marking', $body);
-            $this->assertMatchesRegularExpression('/Marker:.*Steve Smith: 1 submission\b/', $body);
+            $this->assertMatchesRegularExpression('/Marker:.*Steve Smith \(.*?\): 1 submission\b/', $body);
             $this->assertStringNotContainsString(fullname($managerunallocated), $body);
         }
     }
