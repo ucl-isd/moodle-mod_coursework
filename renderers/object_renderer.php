@@ -303,8 +303,13 @@ class mod_coursework_object_renderer extends plugin_renderer_base {
                 $item->maxscore = (float)($criterion['maxscore'] ?? 0);
                 $item->score = $currentfilling ? (float)($currentfilling['score'] ?? 0) : 0;
                 $item->remark = $currentfilling ? format_text($currentfilling['remark'] ?? '', FORMAT_HTML) : '';
-            } else if (isset($criterion['levels'])) {
-                // Rubric data using array for 'levels'.
+            } else if (isset($criterion['levels']) && isset($currentfilling['grade'])) {
+                // Ranged rubric will have a grade.
+                    $item->score = (float)$currentfilling['grade'];
+                    $item->remark = format_text($currentfilling['remark'] ?? '', FORMAT_HTML);
+                    $item->maxscore = (float)$criterion['points'];
+            } else if (isset($criterion['levels']) && !isset($currentfilling['grade'])) {
+                // Otherwise, normal rubric data using array for 'levels'.
                 foreach ($criterion['levels'] as $level) {
                     if ((float)$level['score'] > $item->maxscore) {
                         $item->maxscore = (float)$level['score'];
