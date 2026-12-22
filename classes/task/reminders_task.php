@@ -46,7 +46,10 @@ class reminders_task extends scheduled_task {
     public const UPCOMING_DAYS = 5;
 
     /** @var string Capability which identifies a manager on an activity, who is reminded about all submissions. */
-    public const MANAGER_CAPABILITY = 'mod/coursework:administergrades';
+    public const MANAGER_CAPABILITY = 'mod/coursework:receivemanagermarkingreminders';
+
+    /** @var string Capability which identifies a marker on an activity, who is reminded about their allocated submissions. */
+    public const MARKER_CAPABILITY = 'mod/coursework:receivemarkingreminders';
 
     /** @var array Cache of activity-wide unmarked counts, keyed by type then coursework id. */
     private array $totalunmarked = [];
@@ -190,7 +193,12 @@ class reminders_task extends scheduled_task {
         }
         $unmarked = $this->count_all_unmarked($type, $coursework);
         $return = [];
+        $context = \core\context\module::instance($coursework->get_course_module()->id);
         foreach ($managers as $manager) {
+            // If the user doesn't have the capability for receiving reminders, skip them.
+            if (!has_capability(self::MANAGER_CAPABILITY, $context, $manager->id)) {
+                continue;
+            }
             $return[$manager->id] = ['unmarked' => $unmarked];
         }
         return $return;
@@ -237,11 +245,16 @@ class reminders_task extends scheduled_task {
         global $DB;
 
         $return = [];
+        $context = \core\context\module::instance($coursework->get_course_module()->id);
 
         // If we are using marker allocation, we want to specifically use those markers and their unmarked submissions.
         if ($coursework->allocationenabled) {
             // Find submissions still to be marked by each user.
             foreach ($users as $user) {
+                // If the user doesn't have the capability for receiving reminders, skip them.
+                if (!has_capability(self::MARKER_CAPABILITY, $context, $user->id)) {
+                    continue;
+                }
                 $unmarked = $DB->count_records_sql("
                 SELECT COUNT(s.id) as total
                   FROM {coursework_allocation_pairs} ap
@@ -268,6 +281,9 @@ class reminders_task extends scheduled_task {
             // We can just use all the markers.
             $unmarked = $this->count_all_unmarked(self::TYPE_INITIAL, $coursework);
             foreach ($users as $user) {
+                if (!has_capability(self::MARKER_CAPABILITY, $context, $user->id)) {
+                    continue;
+                }
                 $return[$user->id] = [
                     'unmarked' => $unmarked,
                 ];
@@ -286,10 +302,15 @@ class reminders_task extends scheduled_task {
         global $DB;
 
         $return = [];
+        $context = \core\context\module::instance($coursework->get_course_module()->id);
 
         // If marker allocation is enabled, count only the ones the marker is allocated to without final agreed mark.
         if ($coursework->allocationenabled) {
             foreach ($users as $user) {
+                // If the user doesn't have the capability for receiving reminders, skip them.
+                if (!has_capability(self::MARKER_CAPABILITY, $context, $user->id)) {
+                    continue;
+                }
                 $unmarked = $DB->count_records_sql("
                     SELECT COUNT(DISTINCT s.id) as total
                       FROM {coursework_allocation_pairs} ap
@@ -322,6 +343,10 @@ class reminders_task extends scheduled_task {
         $total = $this->count_all_unmarked(self::TYPE_AGREED, $coursework);
 
         foreach ($users as $user) {
+            // If the user doesn't have the capability for receiving reminders, skip them.
+            if (!has_capability(self::MARKER_CAPABILITY, $context, $user->id)) {
+                continue;
+            }
             $return[$user->id] = ['unmarked' => $total];
         }
 

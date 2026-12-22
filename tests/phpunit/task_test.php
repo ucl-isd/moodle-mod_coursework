@@ -826,7 +826,7 @@ final class task_test extends \advanced_testcase {
         }
     }
 
-    public function test_reminders_task_sends_reminders_to_users_with_moderate_capability_in_course(): void {
+    public function test_reminders_task_sends_reminders_to_users_with_manager_capability_in_course(): void {
         $this->setAdminUser();
 
         $course = $this->getDataGenerator()->create_course();
@@ -839,6 +839,7 @@ final class task_test extends \advanced_testcase {
         // A role which can only moderate, assigned at course level, and with no marking capabilities.
         $roleid = $this->getDataGenerator()->create_role(['shortname' => 'courseworkmanager']);
         assign_capability('mod/coursework:administergrades', CAP_ALLOW, $roleid, \context_course::instance($course->id));
+        assign_capability('mod/coursework:receivemanagermarkingreminders', CAP_ALLOW, $roleid, \context_course::instance($course->id));
         $manager = $this->getDataGenerator()->create_and_enrol($course, 'student');
         role_assign($roleid, $manager->id, \context_course::instance($course->id));
 
@@ -864,6 +865,88 @@ final class task_test extends \advanced_testcase {
         $this->assertEquals($manager->email, $messages[0]->to);
         $body = $this->normalise_body($messages[0]->body);
         $this->assertStringContainsString('1 submissions awaiting marking and agreement', $body);
+    }
+
+    /**
+     * A marker without the receivemarkingreminders capability should never be reminded, even though they can mark, have
+     * outstanding marking, and there are initial and agreed deadlines in every reminder period.
+     *
+     * @dataProvider allocation_enabled_provider
+     * @param int $allocationenabled
+     */
+    public function test_reminders_task_does_not_send_reminders_to_markers_without_capability(int $allocationenabled): void {
+        $this->setAdminUser();
+
+        $course = $this->getDataGenerator()->create_course();
+        $coursecontext = \context_course::instance($course->id);
+
+        // Let teachers do agreed marking as well, so that both markers qualify for every type of reminder.
+        $teacherrole = $this->get_role_id('editingteacher');
+        assign_capability('mod/coursework:addinitialgrade', CAP_ALLOW, $teacherrole, $coursecontext);
+        assign_capability('mod/coursework:addagreedgrade', CAP_ALLOW, $teacherrole, $coursecontext);
+        assign_capability('mod/coursework:addallocatedagreedgrade', CAP_ALLOW, $teacherrole, $coursecontext);
+
+        // The two markers are identical, except that one is prohibited from receiving reminders.
+        $marker = $this->getDataGenerator()->create_and_enrol($course, 'editingteacher');
+        $markerwithoutcapability = $this->getDataGenerator()->create_and_enrol($course, 'editingteacher');
+        $roleid = $this->getDataGenerator()->create_role(['shortname' => 'noreminders']);
+        assign_capability('mod/coursework:receivemarkingreminders', CAP_PROHIBIT, $roleid, $coursecontext);
+        role_assign($roleid, $markerwithoutcapability->id, $coursecontext);
+
+        $student = $this->getDataGenerator()->create_and_enrol($course, 'student');
+        $generator = $this->getDataGenerator()->get_plugin_generator('mod_coursework');
+
+        // Create an activity with an outstanding submission for each type of deadline, in each reminder period.
+        foreach (['initialmarkingdeadline', 'agreedgrademarkingdeadline'] as $deadlinefield) {
+            foreach ([12 * HOURSECS, 3 * DAYSECS] as $duein) {
+                $coursework = $this->getDataGenerator()->create_module('coursework', [
+                    'course' => $course->id,
+                    'allocationenabled' => $allocationenabled,
+                    'numberofmarkers' => 2,
+                    $deadlinefield => time() + $duein,
+                ]);
+                $generator->create_submission([
+                    'courseworkid' => $coursework->id,
+                    'allocatableid' => $student->id,
+                    'allocatabletype' => 'user',
+                    'finalisedstatus' => 1,
+                ], $coursework);
+
+                if ($allocationenabled) {
+                    foreach (['assessor_1' => $marker, 'assessor_2' => $markerwithoutcapability] as $stage => $assessor) {
+                        $generator->create_allocation([
+                            'courseworkid' => $coursework->id,
+                            'allocatableid' => $student->id,
+                            'allocatabletype' => 'user',
+                            'assessorid' => $assessor->id,
+                            'stageidentifier' => $stage,
+                        ]);
+                    }
+                }
+            }
+        }
+
+        $sink = $this->redirectEmails();
+        $task = new reminders_task();
+        $task->execute();
+        $this->runAdhocTasks(mail_task::class);
+
+        // Only the marker with the capability is reminded, which also proves there was something to remind them about.
+        $this->assertEquals(
+            [$marker->email],
+            array_map(fn($message) => $message->to, $sink->get_messages())
+        );
+    }
+
+    /**
+     * Data provider for tests which should behave the same with and without marker allocation.
+     * @return array
+     */
+    public static function allocation_enabled_provider(): array {
+        return [
+            'Allocation enabled' => [1],
+            'Allocation disabled' => [0],
+        ];
     }
 
     public function test_reminders_task_does_not_remind_managers_when_everything_is_marked(): void {
