@@ -303,25 +303,23 @@ class mod_coursework_object_renderer extends plugin_renderer_base {
                 $item->maxscore = (float)($criterion['maxscore'] ?? 0);
                 $item->score = $currentfilling ? (float)($currentfilling['score'] ?? 0) : 0;
                 $item->remark = $currentfilling ? format_text($currentfilling['remark'] ?? '', FORMAT_HTML) : '';
-            } else if (isset($criterion['levels'])) {
+            } else if (isset($criterion['levels']) && isset($currentfilling['grade'])) {
                 // Ranged rubric will have a grade.
-                if (isset($currentfilling['grade'])) {
                     $item->score = (float)$currentfilling['grade'];
                     $item->remark = format_text($currentfilling['remark'] ?? '', FORMAT_HTML);
                     $item->maxscore = (float)$criterion['points'];
-                } else {
-                    // Otherwise, normal rubric data using array for 'levels'.
-                    foreach ($criterion['levels'] as $level) {
-                        if ((float)$level['score'] > $item->maxscore) {
-                            $item->maxscore = (float)$level['score'];
-                        }
-                        if ($currentfilling && $currentfilling['levelid'] == $level['id']) {
-                            $item->score = (float)$level['score'];
-                            $item->remark = format_text($currentfilling['remark'] ?? '', FORMAT_HTML);
-                            // NOTE: Using s() not format_text().
-                            // So rubric definition is plain text, without filters, and removing legacy DB content.
-                            $item->rubricdefinition = s($level['definition'] ?? '');
-                        }
+            } else if (isset($criterion['levels']) && !isset($currentfilling['grade'])) {
+                // Otherwise, normal rubric data using array for 'levels'.
+                foreach ($criterion['levels'] as $level) {
+                    if ((float)$level['score'] > $item->maxscore) {
+                        $item->maxscore = (float)$level['score'];
+                    }
+                    if ($currentfilling && $currentfilling['levelid'] == $level['id']) {
+                        $item->score = (float)$level['score'];
+                        $item->remark = format_text($currentfilling['remark'] ?? '', FORMAT_HTML);
+                        // NOTE: Using s() not format_text().
+                        // So rubric definition is plain text, without filters, and removing legacy DB content.
+                        $item->rubricdefinition = s($level['definition'] ?? '');
                     }
                 }
             }
