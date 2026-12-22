@@ -407,8 +407,7 @@ class audit {
         foreach ($submissions as $submission) {
             // Get all assessor stage feedbacks for this submission.
             if ($finalstage) {
-                $identifier = $submission->get_final_stage_identifier();
-                $feedback = $submission->get_assessor_feedback_by_stage($identifier);
+                $feedback = $submission->get_final_feedback();
             } else {
                 $feedback = $submission->get_assessor_feedbacks();
             }
