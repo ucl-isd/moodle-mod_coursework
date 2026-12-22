@@ -46,7 +46,6 @@
     </tbody>
 </table>
 
-
 <h3>{{#str}} markingsummary, mod_coursework {{/str}}</h3>
 <table id="grading-audit-markingsummary" class="table table-striped">
     <thead>
@@ -194,6 +193,38 @@
                     <td>{{disagreed}}</td>
                 </tr>
             {{/moderator_stats}}
+        </tbody>
+    </table>
+{{/moderation_agreement_enabled}}
+
+{{^moderation_agreement_enabled}}
+    <h3>{{#str}} agreedmarkerstats, mod_coursework {{/str}}</h3>
+    <table id="grading-audit-assessors-agreed" class="table table-striped">
+        <thead>
+            <tr>
+                <th>{{#str}} assessor, mod_coursework {{/str}}</th>
+                {{#agreed_marker_stats_headers}}
+                    <th>{{.}}</th>
+                {{/agreed_marker_stats_headers}}
+                <th>{{#str}} stats:totalmarked, mod_coursework {{/str}}</th>
+                <th>{{#str}} stats:mean, mod_coursework {{/str}}</th>
+                <th>{{#str}} stats:median, mod_coursework {{/str}}</th>
+                <th>{{#str}} stats:sd, mod_coursework {{/str}}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#agreed_marker_stats_data}}
+                <tr>
+                    <td>{{name}}</td>
+                    {{#boundaries}}
+                        <td>{{.}}</td>
+                    {{/boundaries}}
+                    <td>{{marked}}</td>
+                    <td>{{mean}}</td>
+                    <td>{{median}}</td>
+                    <td>{{sd}}</td>
+                </tr>
+            {{/agreed_marker_stats_data}}
         </tbody>
     </table>
 {{/moderation_agreement_enabled}}

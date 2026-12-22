@@ -116,6 +116,7 @@ class audit {
 
         // Stats per marker.
         $markerstats = $this->get_marker_statistics($markingsummary['submissions']);
+        $agreedmarkingstats = [];
 
         if ($this->coursework->moderation_agreement_enabled()) {
             // Moderation data per moderator.
@@ -130,6 +131,7 @@ class audit {
             $moderatorstats = [];
             $moderationsummary = [];
             $moderationsample = [];
+            $agreedmarkingstats = $this->get_marker_statistics($markingsummary['submissions'], true, 'agreed_');
         }
 
         // Merge all the data into one object for the template.
@@ -141,6 +143,7 @@ class audit {
             $moderationsummary,
             $moderationsample,
             $this->get_boundary_end_marks(),
+            $agreedmarkingstats,
         );
 
         if ($this->coursework->moderation_agreement_enabled()) {
@@ -235,14 +238,14 @@ class audit {
         $submissions = submission::find_all(['courseworkid' => $this->coursework->id]);
 
         // Count the marked submissions by any assessor.
-        $marked = $this->count_marked_submissions($submissions);
+        $marked = $this->count_marked_submissions($submissions, null, true);
 
         return [
             'submissions' => $submissions,
             'total_submissions' => count($submissions),
             'marked' => $marked,
             'unmarked' => count($submissions) - $marked,
-            'summary_stats' => $this->calculate_grade_statistics($this->get_grades()),
+            'summary_stats' => $this->calculate_grade_statistics($this->get_grades(null, true)),
         ];
     }
 
@@ -344,24 +347,25 @@ class audit {
     /**
      * Get the data we need to display the per assessor information.
      * @param array $submissions Array of submissions
+     * @param bool $finalstageonly If true, only get the data for the final stage.
      * @return array
      */
-    protected function get_marker_statistics(array $submissions): array {
+    protected function get_marker_statistics(array $submissions, bool $finalstageonly = false, string $keyprefix = ''): array {
         $boundaries = $this->get_boundaries();
 
         $data = [
-            'marker_stats_headers' => [],
-            'marker_stats_data' => [],
+            $keyprefix . 'marker_stats_headers' => [],
+            $keyprefix . 'marker_stats_data' => [],
         ];
         foreach ($boundaries as $boundary) {
-            $data['marker_stats_headers'][] = $boundary[0] . ' - ' . $boundary[1];
+            $data[$keyprefix . 'marker_stats_headers'][] = $boundary[0] . ' - ' . $boundary[1];
         }
 
         // Now let's calculate everything per marker.
         $assessors = $this->coursework->get_all_assessors();
         foreach ($assessors as $assessor) {
             // Get the grade data for just this assessor.
-            $grades = $this->get_grades($assessor->id);
+            $grades = $this->get_grades($assessor->id, $finalstageonly);
 
             $assessordata = [];
             $assessordata['name'] = fullname($assessor);
@@ -379,29 +383,42 @@ class audit {
             $assessordata['sd'] = $stats['sd'];
 
             // How many of the submissions did this assessor mark?
-            $marked = $this->count_marked_submissions($submissions, $assessor->id);
+            $marked = $this->count_marked_submissions($submissions, $assessor->id, $finalstageonly);
             $unmarked = count($submissions) - $marked;
 
             $assessordata['marked'] = $marked;
             $assessordata['unmarked'] = $unmarked;
 
-            $data['marker_stats_data'][] = $assessordata;
+            $data[$keyprefix . 'marker_stats_data'][] = $assessordata;
         }
 
         return $data;
     }
 
     /**
-     * Count how many of the submissions were marked.
-     * @param array $submissions Array of submissions
-     * @param int|null $assessorid If this is set, only count those marked by this user.
-     * @return int
+     * Get all the assessor feedbacks for given assessor at either final stage or marking stage.
+     * @param array $submissions
+     * @param int|null $assessorid
+     * @param bool $finalstage
+     * @return array
      */
-    protected function count_marked_submissions(array $submissions, ?int $assessorid = null): int {
-        $marked = 0;
+    protected function get_assessor_feedbacks(array $submissions, ?int $assessorid = null, bool $finalstage = false): array {
+        $return = [];
         foreach ($submissions as $submission) {
             // Get all assessor stage feedbacks for this submission.
-            $feedback = $submission->get_assessor_feedbacks();
+            if ($finalstage) {
+                $feedback = $submission->get_final_feedback();
+            } else {
+                $feedback = $submission->get_assessor_feedbacks();
+            }
+
+            if (!$feedback) {
+                continue;
+            }
+
+            if (!is_array($feedback)) {
+                $feedback = [$feedback];
+            }
 
             // If we specify an assessor, filter by just theirs.
             if (!is_null($assessorid)) {
@@ -415,12 +432,22 @@ class audit {
                 return $f->finalised;
             });
 
-            // If any exist, yes this was marked.
-            if ($feedback) {
-                $marked++;
+            foreach ($feedback as $f) {
+                $return[] = $f;
             }
         }
-        return $marked;
+        return $return;
+    }
+
+    /**
+     * Count how many of the submissions were marked.
+     * @param array $submissions Array of submissions
+     * @param int|null $assessorid If this is set, only count those marked by this user.
+     * @param bool $finalstageonly If true, only count submissions that have reached the final stage.
+     * @return int
+     */
+    protected function count_marked_submissions(array $submissions, ?int $assessorid = null, bool $finalstageonly = false): int {
+        return count($this->get_assessor_feedbacks($submissions, $assessorid, $finalstageonly));
     }
 
     /**
@@ -563,19 +590,19 @@ class audit {
      * Get an array of all the unique individual grades given by markers.
      *
      * @param int|null $assessorid Assessor ID (if null, it will get everyone).
+     * @param bool $finalstageonly If true, only get grades for the final stage.
      * @return array
      */
-    protected function get_grades(?int $assessorid = null): array {
-        $feedbacks = $this->get_feedback($assessorid);
+    protected function get_grades(?int $assessorid = null, bool $finalstageonly = false): array {
+        $submissions = submission::find_all(['courseworkid' => $this->coursework->id]);
         $grades = [];
+        $feedbacks = $this->get_assessor_feedbacks($submissions, $assessorid, $finalstageonly);
+
+        // Loop through all the feedback we found.
         foreach ($feedbacks as $feedback) {
-            // Only interested in the individual marks, not the agreed mark.
-            if (strpos($feedback->stageidentifier, 'assessor_') !== false) {
-                if (!is_null($feedback->grade) && $feedback->grade !== '') {
-                    // I noticed the actual DB field is a varchar. Will this always be a number? Testing with rubrics
-                    // still produces a number, so I'm not sure if it's possible for it to be a string somehow.
-                    $grades[] = (float)$feedback->grade;
-                }
+            // If there is a grade, add it to the return array.
+            if (!is_null($feedback->grade) && $feedback->grade !== '') {
+                $grades[] = (float)$feedback->grade;
             }
         }
 
