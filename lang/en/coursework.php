@@ -43,6 +43,7 @@ $string['agreedbymoderator'] = 'Agreed by moderator';
 $string['agreedmark'] = 'Agreed mark';
 $string['agreedmarkby'] = 'Agreed mark by';
 $string['agreedmarkbyusername'] = 'Agreed mark by username';
+$string['agreedmarkerstats'] = 'Agreed marker statistics';
 $string['agreedmarkfeedback'] = 'Agreed mark feedback';
 $string['agreedmarkmarkingdeadline'] = 'Agreed marking deadline';
 $string['agreedmarkmarkingdeadline_help'] = 'Set the date agreed marking should be completed by';
