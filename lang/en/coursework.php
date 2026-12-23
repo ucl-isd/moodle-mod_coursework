@@ -159,6 +159,8 @@ $string['coursework:grade'] = 'View Turnitin similarity report as marker';
 $string['coursework:grantextensions'] = 'Grant deadline extensions';
 $string['coursework:moderate'] = 'Moderate marks';
 $string['coursework:publish'] = 'Release marks';
+$string['coursework:receivemanagermarkingreminders'] = 'Receive manager marking reminders';
+$string['coursework:receivemarkingreminders'] = 'Receive marking reminders';
 $string['coursework:receivesubmissionnotifications'] = 'Receive submission notifications';
 $string['coursework:revertfinalised'] = 'Revert finalised submissions';
 $string['coursework:submit'] = 'Submit to Coursework';
@@ -631,7 +633,7 @@ $string['release_mark'] = 'Release mark';
 $string['release_marks'] = 'Release the marks';
 $string['reminder:email:agreed:item'] = ' - {$a} submission(s) awaiting agreed final marking';
 $string['reminder:email:agreed:today'] = 'Agreed marking due today:';
-$string['reminder:email:agreed:upcoming'] = 'Agreed marking due within the next {$a} days:';
+$string['reminder:email:agreed:upcoming'] = 'Agreed marking due in {$a} days:';
 $string['reminder:email:body'] = 'Dear Colleague,
 <br><br>
 Our records indicate that you have outstanding marking for the assessments below.
@@ -639,7 +641,11 @@ Our records indicate that you have outstanding marking for the assessments below
 {$a}';
 $string['reminder:email:initial:item'] = ' - {$a} submissions awaiting marking and agreement';
 $string['reminder:email:initial:today'] = 'Initial marking due today:';
-$string['reminder:email:initial:upcoming'] = 'Initial marking due within the next {$a} days:';
+$string['reminder:email:initial:upcoming'] = 'Initial marking due in {$a} days:';
+$string['reminder:email:marker:item'] = '{$a->name} ({$a->email}): {$a->count} submissions';
+$string['reminder:email:marker:item:single'] = '{$a->name} ({$a->email}): {$a->count} submission';
+$string['reminder:email:marker:item:unallocated'] = '{$a->count} unallocated submissions';
+$string['reminder:email:markers'] = 'Marker:';
 $string['reminder:email:subject'] = 'Outstanding Moodle Marking: Action Required';
 $string['remove_filter'] = 'Remove filter: ';
 $string['removeappraisal'] = 'Remove moderator outcome';
