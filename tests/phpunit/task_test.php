@@ -80,6 +80,7 @@ final class task_test extends \advanced_testcase {
 
     public function test_reminders_task_sends_initial_marking_reminders_for_markers_with_unmarked_submissions(): void {
         $this->setAdminUser();
+        $this->assign_reminder_capabilities();
 
         $course = $this->getDataGenerator()->create_course();
         $coursework = $this->getDataGenerator()->create_module('coursework', [
@@ -135,6 +136,7 @@ final class task_test extends \advanced_testcase {
 
     public function test_reminders_task_ignores_courseworks_outside_the_reminder_window(): void {
         $this->setAdminUser();
+        $this->assign_reminder_capabilities();
 
         $course = $this->getDataGenerator()->create_course();
         $courseworkinwindow = $this->getDataGenerator()->create_module('coursework', [
@@ -192,6 +194,7 @@ final class task_test extends \advanced_testcase {
      */
     public function test_reminders_task_only_sends_on_deadline_day_and_five_days_before(string $deadline, ?string $heading): void {
         $this->setAdminUser();
+        $this->assign_reminder_capabilities();
 
         $course = $this->getDataGenerator()->create_course();
         $this->getDataGenerator()->create_and_enrol($course, 'manager');
@@ -250,6 +253,7 @@ final class task_test extends \advanced_testcase {
 
     public function test_reminders_task_only_sends_to_allocated_markers_when_allocation_is_enabled(): void {
         $this->setAdminUser();
+        $this->assign_reminder_capabilities();
 
         $course = $this->getDataGenerator()->create_course();
         $coursework = $this->getDataGenerator()->create_module('coursework', [
@@ -310,6 +314,7 @@ final class task_test extends \advanced_testcase {
 
     public function test_reminders_task_sends_agreed_marking_reminders_for_markers_with_unmarked_agreed_submissions(): void {
         $this->setAdminUser();
+        $this->assign_reminder_capabilities();
 
         $course = $this->getDataGenerator()->create_course();
         $coursework = $this->getDataGenerator()->create_module('coursework', [
@@ -377,6 +382,7 @@ final class task_test extends \advanced_testcase {
 
     public function test_reminders_task_ignores_agreed_marking_courseworks_outside_the_reminder_window(): void {
         $this->setAdminUser();
+        $this->assign_reminder_capabilities();
 
         $course = $this->getDataGenerator()->create_course();
         $courseworkinwindow = $this->getDataGenerator()->create_module('coursework', [
@@ -443,6 +449,7 @@ final class task_test extends \advanced_testcase {
 
     public function test_reminders_task_only_sends_to_allocated_markers_for_agreed_marking_when_allocation_is_enabled(): void {
         $this->setAdminUser();
+        $this->assign_reminder_capabilities();
 
         $course = $this->getDataGenerator()->create_course();
         $coursework = $this->getDataGenerator()->create_module('coursework', [
@@ -515,6 +522,7 @@ final class task_test extends \advanced_testcase {
 
     public function test_reminders_task_sends_agreed_marking_reminders_for_markers_with_unmarked_agreed_submissions_with_threshold(): void {
         $this->setAdminUser();
+        $this->assign_reminder_capabilities();
 
         $course = $this->getDataGenerator()->create_course();
         $coursework = $this->getDataGenerator()->create_module('coursework', [
@@ -575,6 +583,7 @@ final class task_test extends \advanced_testcase {
 
     public function test_reminders_task_sends_single_summary_email_covering_all_reminder_types(): void {
         $this->setAdminUser();
+        $this->assign_reminder_capabilities();
 
         $course = $this->getDataGenerator()->create_course();
         $initialtoday = $this->getDataGenerator()->create_module('coursework', [
@@ -649,6 +658,7 @@ final class task_test extends \advanced_testcase {
 
     public function test_reminders_task_sends_initial_marking_reminders_to_managers_for_all_submissions(): void {
         $this->setAdminUser();
+        $this->assign_reminder_capabilities();
 
         $course = $this->getDataGenerator()->create_course();
         $coursework = $this->getDataGenerator()->create_module('coursework', [
@@ -745,6 +755,7 @@ final class task_test extends \advanced_testcase {
 
     public function test_reminders_task_counts_unique_submissions_needing_initial_marking_for_managers(): void {
         $this->setAdminUser();
+        $this->assign_reminder_capabilities();
 
         $course = $this->getDataGenerator()->create_course();
         $coursework = $this->getDataGenerator()->create_module('coursework', [
@@ -800,6 +811,7 @@ final class task_test extends \advanced_testcase {
 
     public function test_reminders_task_does_not_include_marker_breakdown_for_managers_without_allocation(): void {
         $this->setAdminUser();
+        $this->assign_reminder_capabilities();
 
         $course = $this->getDataGenerator()->create_course();
         $coursework = $this->getDataGenerator()->create_module('coursework', [
@@ -833,6 +845,7 @@ final class task_test extends \advanced_testcase {
 
     public function test_reminders_task_sends_agreed_marking_reminders_to_managers_for_all_submissions(): void {
         $this->setAdminUser();
+        $this->assign_reminder_capabilities();
 
         $course = $this->getDataGenerator()->create_course();
         $coursework = $this->getDataGenerator()->create_module('coursework', [
@@ -893,6 +906,7 @@ final class task_test extends \advanced_testcase {
 
     public function test_reminders_task_sends_reminders_to_users_with_manager_capability_in_course(): void {
         $this->setAdminUser();
+        $this->assign_reminder_capabilities();
 
         $course = $this->getDataGenerator()->create_course();
         $coursework = $this->getDataGenerator()->create_module('coursework', [
@@ -941,6 +955,7 @@ final class task_test extends \advanced_testcase {
      */
     public function test_reminders_task_does_not_send_reminders_to_markers_without_capability(int $allocationenabled): void {
         $this->setAdminUser();
+        $this->assign_reminder_capabilities();
 
         $course = $this->getDataGenerator()->create_course();
         $coursecontext = \context_course::instance($course->id);
@@ -1016,6 +1031,7 @@ final class task_test extends \advanced_testcase {
 
     public function test_reminders_task_does_not_remind_managers_when_everything_is_marked(): void {
         $this->setAdminUser();
+        $this->assign_reminder_capabilities();
 
         $course = $this->getDataGenerator()->create_course();
         $coursework = $this->getDataGenerator()->create_module('coursework', [
@@ -1048,6 +1064,17 @@ final class task_test extends \advanced_testcase {
         $this->runAdhocTasks(mail_task::class);
 
         $this->assertCount(0, $sink->get_messages());
+    }
+
+    /**
+     * Allow the standard marking roles to receive reminders, as no roles have these capabilities by default.
+     */
+    private function assign_reminder_capabilities(): void {
+        $context = \context_system::instance();
+        foreach (['teacher', 'editingteacher', 'manager'] as $shortname) {
+            assign_capability(reminders_task::MARKER_CAPABILITY, CAP_ALLOW, $this->get_role_id($shortname), $context);
+        }
+        assign_capability(reminders_task::MANAGER_CAPABILITY, CAP_ALLOW, $this->get_role_id('manager'), $context);
     }
 
     /**
