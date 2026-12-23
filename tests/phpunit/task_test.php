@@ -85,7 +85,7 @@ final class task_test extends \advanced_testcase {
         $coursework = $this->getDataGenerator()->create_module('coursework', [
             'course' => $course->id,
             'allocationenabled' => 0,
-            'initialmarkingdeadline' => time() + 12 * HOURSECS,
+            'initialmarkingdeadline' => strtotime('today noon'),
         ]);
 
         // Create and enrol 3 teachers and 4 students.
@@ -140,7 +140,7 @@ final class task_test extends \advanced_testcase {
         $courseworkinwindow = $this->getDataGenerator()->create_module('coursework', [
             'course' => $course->id,
             'allocationenabled' => 0,
-            'initialmarkingdeadline' => time() + 12 * HOURSECS,
+            'initialmarkingdeadline' => strtotime('today noon'),
         ]);
         $courseworkoutsidewindow = $this->getDataGenerator()->create_module('coursework', [
             'course' => $course->id,
@@ -183,6 +183,71 @@ final class task_test extends \advanced_testcase {
         }
     }
 
+    /**
+     * Reminders should only be sent on the day of the deadline and 5 days before it, not on any of the days between.
+     *
+     * @dataProvider reminder_days_provider
+     * @param string $deadline Deadline, relative to now.
+     * @param string|null $heading Expected heading in the email, or null if no email should be sent.
+     */
+    public function test_reminders_task_only_sends_on_deadline_day_and_five_days_before(string $deadline, ?string $heading): void {
+        $this->setAdminUser();
+
+        $course = $this->getDataGenerator()->create_course();
+        $this->getDataGenerator()->create_and_enrol($course, 'manager');
+        $student = $this->getDataGenerator()->create_and_enrol($course, 'student');
+        $generator = $this->getDataGenerator()->get_plugin_generator('mod_coursework');
+
+        foreach (['initialmarkingdeadline', 'agreedgrademarkingdeadline'] as $deadlinefield) {
+            $coursework = $this->getDataGenerator()->create_module('coursework', [
+                'course' => $course->id,
+                'allocationenabled' => 0,
+                'numberofmarkers' => 2,
+                $deadlinefield => strtotime($deadline),
+            ]);
+            $generator->create_submission([
+                'courseworkid' => $coursework->id,
+                'allocatableid' => $student->id,
+                'allocatabletype' => 'user',
+                'finalisedstatus' => 1,
+            ], $coursework);
+        }
+
+        $sink = $this->redirectEmails();
+        $task = new reminders_task();
+        $task->execute();
+        $this->runAdhocTasks(mail_task::class);
+
+        $messages = $sink->get_messages();
+        if ($heading === null) {
+            $this->assertCount(0, $messages);
+            return;
+        }
+        $this->assertCount(1, $messages);
+        $body = $this->normalise_body($messages[0]->body);
+        $this->assertStringContainsString("Initial marking {$heading}", $body);
+        $this->assertStringContainsString("Agreed marking {$heading}", $body);
+    }
+
+    /**
+     * Data provider for the days on which reminders should and should not be sent.
+     * @return array
+     */
+    public static function reminder_days_provider(): array {
+        return [
+            'End of yesterday' => ['yesterday 23:59:59', null],
+            'Start of today' => ['today 00:00:00', 'due today'],
+            'End of today' => ['today 23:59:59', 'due today'],
+            'Start of tomorrow' => ['+1 day 00:00:00', null],
+            '2 days' => ['+2 days noon', null],
+            '3 days' => ['+3 days noon', null],
+            'End of 4th day' => ['+4 days 23:59:59', null],
+            'Start of 5th day' => ['+5 days 00:00:00', 'due in 5 days'],
+            'End of 5th day' => ['+5 days 23:59:59', 'due in 5 days'],
+            'Start of 6th day' => ['+6 days 00:00:00', null],
+        ];
+    }
+
     public function test_reminders_task_only_sends_to_allocated_markers_when_allocation_is_enabled(): void {
         $this->setAdminUser();
 
@@ -190,7 +255,7 @@ final class task_test extends \advanced_testcase {
         $coursework = $this->getDataGenerator()->create_module('coursework', [
             'course' => $course->id,
             'allocationenabled' => 1,
-            'initialmarkingdeadline' => time() + 12 * HOURSECS,
+            'initialmarkingdeadline' => strtotime('today noon'),
         ]);
 
         $markerassigned = $this->getDataGenerator()->create_and_enrol($course, 'editingteacher');
@@ -251,7 +316,7 @@ final class task_test extends \advanced_testcase {
             'course' => $course->id,
             'allocationenabled' => 0,
             'numberofmarkers' => 2,
-            'agreedgrademarkingdeadline' => time() + 12 * HOURSECS,
+            'agreedgrademarkingdeadline' => strtotime('today noon'),
         ]);
 
         $marker1 = $this->getDataGenerator()->create_and_enrol($course, 'manager');
@@ -306,7 +371,7 @@ final class task_test extends \advanced_testcase {
             $body = $this->normalise_body($message->body);
             $this->assertStringContainsString('Agreed marking due today', $body);
             $this->assertStringContainsString('3 submission(s) awaiting agreed final marking', $body);
-            $this->assertStringNotContainsString('Agreed marking due within the next', $body);
+            $this->assertStringNotContainsString('Agreed marking due in 5 days', $body);
         }
     }
 
@@ -318,7 +383,7 @@ final class task_test extends \advanced_testcase {
             'course' => $course->id,
             'allocationenabled' => 0,
             'numberofmarkers' => 2,
-            'agreedgrademarkingdeadline' => time() + 12 * HOURSECS,
+            'agreedgrademarkingdeadline' => strtotime('today noon'),
         ]);
         $courseworkoutsidewindow = $this->getDataGenerator()->create_module('coursework', [
             'course' => $course->id,
@@ -384,7 +449,7 @@ final class task_test extends \advanced_testcase {
             'course' => $course->id,
             'allocationenabled' => 1,
             'numberofmarkers' => 2,
-            'agreedgrademarkingdeadline' => time() + 12 * HOURSECS,
+            'agreedgrademarkingdeadline' => strtotime('today noon'),
         ]);
 
         // Use teachers who can add allocated agreed marks, as managers are reminded about all submissions.
@@ -456,7 +521,7 @@ final class task_test extends \advanced_testcase {
             'course' => $course->id,
             'allocationenabled' => 0,
             'numberofmarkers' => 2,
-            'agreedgrademarkingdeadline' => time() + (DAYSECS * 3),
+            'agreedgrademarkingdeadline' => strtotime('+5 days noon'),
         ]);
 
         $marker1 = $this->getDataGenerator()->create_and_enrol($course, 'manager');
@@ -502,7 +567,7 @@ final class task_test extends \advanced_testcase {
         $this->assertCount(2, $messages);
         foreach ($messages as $message) {
             $body = $this->normalise_body($message->body);
-            $this->assertStringContainsString('Agreed marking due within the next 5 days', $body);
+            $this->assertStringContainsString('Agreed marking due in 5 days', $body);
             $this->assertStringContainsString('2 submission(s) awaiting agreed final marking', $body);
             $this->assertStringNotContainsString('Agreed marking due today', $body);
         }
@@ -516,27 +581,27 @@ final class task_test extends \advanced_testcase {
             'course' => $course->id,
             'name' => 'Initial today coursework',
             'allocationenabled' => 0,
-            'initialmarkingdeadline' => time() + 12 * HOURSECS,
+            'initialmarkingdeadline' => strtotime('today noon'),
         ]);
         $initialupcoming = $this->getDataGenerator()->create_module('coursework', [
             'course' => $course->id,
             'name' => 'Initial upcoming coursework',
             'allocationenabled' => 0,
-            'initialmarkingdeadline' => time() + 3 * DAYSECS,
+            'initialmarkingdeadline' => strtotime('+5 days noon'),
         ]);
         $agreedtoday = $this->getDataGenerator()->create_module('coursework', [
             'course' => $course->id,
             'name' => 'Agreed today coursework',
             'allocationenabled' => 0,
             'numberofmarkers' => 2,
-            'agreedgrademarkingdeadline' => time() + 12 * HOURSECS,
+            'agreedgrademarkingdeadline' => strtotime('today noon'),
         ]);
         $agreedupcoming = $this->getDataGenerator()->create_module('coursework', [
             'course' => $course->id,
             'name' => 'Agreed upcoming coursework',
             'allocationenabled' => 0,
             'numberofmarkers' => 2,
-            'agreedgrademarkingdeadline' => time() + 4 * DAYSECS,
+            'agreedgrademarkingdeadline' => strtotime('+5 days noon'),
         ]);
 
         // Managers have both the initial and agreed marking capabilities.
@@ -567,9 +632,9 @@ final class task_test extends \advanced_testcase {
         $body = $this->normalise_body($messages[0]->body);
         $sections = [
             'Initial marking due today' => $initialtoday->name,
-            'Initial marking due within the next 5 days' => $initialupcoming->name,
+            'Initial marking due in 5 days' => $initialupcoming->name,
             'Agreed marking due today' => $agreedtoday->name,
-            'Agreed marking due within the next 5 days' => $agreedupcoming->name,
+            'Agreed marking due in 5 days' => $agreedupcoming->name,
         ];
         // Each section heading should appear in order, followed by its coursework.
         $offset = 0;
@@ -589,7 +654,7 @@ final class task_test extends \advanced_testcase {
         $coursework = $this->getDataGenerator()->create_module('coursework', [
             'course' => $course->id,
             'allocationenabled' => 1,
-            'initialmarkingdeadline' => time() + 12 * HOURSECS,
+            'initialmarkingdeadline' => strtotime('today noon'),
         ]);
 
         $marker = $this->getDataGenerator()->create_and_enrol(
@@ -686,7 +751,7 @@ final class task_test extends \advanced_testcase {
             'course' => $course->id,
             'allocationenabled' => 0,
             'numberofmarkers' => 2,
-            'initialmarkingdeadline' => time() + 12 * HOURSECS,
+            'initialmarkingdeadline' => strtotime('today noon'),
         ]);
 
         $manager = $this->getDataGenerator()->create_and_enrol($course, 'manager');
@@ -740,7 +805,7 @@ final class task_test extends \advanced_testcase {
         $coursework = $this->getDataGenerator()->create_module('coursework', [
             'course' => $course->id,
             'allocationenabled' => 0,
-            'initialmarkingdeadline' => time() + 12 * HOURSECS,
+            'initialmarkingdeadline' => strtotime('today noon'),
         ]);
 
         $this->getDataGenerator()->create_and_enrol($course, 'editingteacher');
@@ -774,7 +839,7 @@ final class task_test extends \advanced_testcase {
             'course' => $course->id,
             'allocationenabled' => 1,
             'numberofmarkers' => 2,
-            'agreedgrademarkingdeadline' => time() + 3 * DAYSECS,
+            'agreedgrademarkingdeadline' => strtotime('+5 days noon'),
         ]);
 
         // A manager who is also allocated to one of the submissions, and one who isn't allocated at all.
@@ -818,7 +883,7 @@ final class task_test extends \advanced_testcase {
         $this->assertCount(2, $messages);
         foreach ([$managerallocated, $managerunallocated] as $manager) {
             $body = $this->normalise_body($messages[$manager->email]->body);
-            $this->assertStringContainsString('Agreed marking due within the next 5 days', $body);
+            $this->assertStringContainsString('Agreed marking due in 5 days', $body);
             $this->assertStringContainsString('3 submission(s) awaiting agreed final marking', $body);
             $this->assertStringNotContainsString('1 submission(s) awaiting agreed final marking', $body);
             $this->assertMatchesRegularExpression('/Marker:.*Steve Smith \(.*?\): 1 submission\b/', $body);
@@ -833,7 +898,7 @@ final class task_test extends \advanced_testcase {
         $coursework = $this->getDataGenerator()->create_module('coursework', [
             'course' => $course->id,
             'allocationenabled' => 1,
-            'initialmarkingdeadline' => time() + 12 * HOURSECS,
+            'initialmarkingdeadline' => strtotime('today noon'),
         ]);
 
         // A role which can only moderate, assigned at course level, and with no marking capabilities.
@@ -898,12 +963,12 @@ final class task_test extends \advanced_testcase {
 
         // Create an activity with an outstanding submission for each type of deadline, in each reminder period.
         foreach (['initialmarkingdeadline', 'agreedgrademarkingdeadline'] as $deadlinefield) {
-            foreach ([12 * HOURSECS, 3 * DAYSECS] as $duein) {
+            foreach (['today noon', '+5 days noon'] as $due) {
                 $coursework = $this->getDataGenerator()->create_module('coursework', [
                     'course' => $course->id,
                     'allocationenabled' => $allocationenabled,
                     'numberofmarkers' => 2,
-                    $deadlinefield => time() + $duein,
+                    $deadlinefield => strtotime($due),
                 ]);
                 $generator->create_submission([
                     'courseworkid' => $coursework->id,
@@ -957,7 +1022,7 @@ final class task_test extends \advanced_testcase {
             'course' => $course->id,
             'allocationenabled' => 1,
             'numberofmarkers' => 2,
-            'agreedgrademarkingdeadline' => time() + 12 * HOURSECS,
+            'agreedgrademarkingdeadline' => strtotime('today noon'),
         ]);
 
         $manager = $this->getDataGenerator()->create_and_enrol($course, 'manager');

@@ -36,13 +36,13 @@ class reminders_task extends scheduled_task {
     /** @var string Reminder type for agreed marking deadlines. */
     public const TYPE_AGREED = 'agreed';
 
-    /** @var string Period key for deadlines due today (within the next 24 hours). */
+    /** @var string Period key for deadlines due today. */
     public const PERIOD_TODAY = 'today';
 
-    /** @var string Period key for deadlines due within the next UPCOMING_DAYS days (excluding today). */
+    /** @var string Period key for deadlines due in exactly UPCOMING_DAYS days' time. */
     public const PERIOD_UPCOMING = 'upcoming';
 
-    /** @var int Number of days ahead to look for upcoming deadlines. */
+    /** @var int Number of days before the deadline to send the upcoming reminder. */
     public const UPCOMING_DAYS = 5;
 
     /** @var string Capability which identifies a manager on an activity, who is reminded about all submissions. */
@@ -61,14 +61,17 @@ class reminders_task extends scheduled_task {
 
     #[\Override]
     public function execute(): void {
-        $now = time();
-        $endoftoday = strtotime('+1 day', $now);
-        $endofupcoming = strtotime('+' . self::UPCOMING_DAYS . ' days', $now);
-
-        // Windows are non-overlapping, so a deadline only ever appears once in the email.
+        // Reminders are only sent on the day of the deadline, and on the day which is UPCOMING_DAYS days before it.
+        // The windows are whole calendar days (server timezone), so it doesn't matter what time of day the task runs.
+        $today = strtotime('today');
         $windows = [
-            self::PERIOD_TODAY => [$now, $endoftoday],
-            self::PERIOD_UPCOMING => [$endoftoday + 1, $endofupcoming],
+            // This window is today at 00:00:00 up to 23:59:59.
+            self::PERIOD_TODAY => [$today, strtotime('+1 day', $today) - 1],
+            // This works the same. It's 5 days from now, up to 23:59:59.
+            self::PERIOD_UPCOMING => [
+                strtotime('+' . self::UPCOMING_DAYS . ' days', $today),
+                strtotime('+' . (self::UPCOMING_DAYS + 1) . ' days', $today) - 1,
+            ],
         ];
 
         // Build up all the reminder data per user, so each user only gets a single email.
