@@ -1497,12 +1497,27 @@ class coursework extends table_base {
     }
 
     /**
+     * @param bool $includeinactive Include inactive student enrolments
      * @return user[]
      * @throws moodle_exception
      */
-    public function get_students() {
+    public function get_students(bool $includeinactive = true) {
         $users = [];
-        $rawusers = get_enrolled_users($this->get_context(), 'mod/coursework:submit');
+
+        if ($includeinactive) {
+            $rawusers = get_enrolled_users($this->get_context(), 'mod/coursework:submit');
+        } else {
+            $rawusers = get_enrolled_users(
+                $this->get_context(),
+                'mod/coursework:submit',
+                0,
+                'u.*',
+                null,
+                0,
+                0,
+                true
+            );
+        }
 
         // filter students who are restricted from the coursework
         $cm = $this->get_course_module();
@@ -1526,10 +1541,11 @@ class coursework extends table_base {
     }
 
     /**
+     * @param bool $includeinactive Include inactive student enrolments
      * @return user[]
      */
-    public function get_students_who_have_not_yet_submitted() {
-        $students = $this->get_students();
+    public function get_students_who_have_not_yet_submitted(bool $includeinactive = true) {
+        $students = $this->get_students($includeinactive);
         foreach ($students as $key => $student) {
             if ($this->has_user_submission($student)) {
                 unset($students[$key]);

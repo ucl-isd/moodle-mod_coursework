@@ -102,7 +102,7 @@ class cron {
                 continue;
             }
 
-            $students = $coursework->get_students_who_have_not_yet_submitted();
+            $students = $coursework->get_students_who_have_not_yet_submitted(false);
 
             foreach ($students as $student) {
                 $individualextension = false;

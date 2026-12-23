@@ -231,6 +231,24 @@ final class cron_test extends \advanced_testcase {
         );
     }
 
+    public function test_suspended_students_are_excluded_from_reminders(): void {
+        global $DB;
+        $this->create_a_course();
+        $this->create_a_student();
+        $this->create_another_student();
+        $coursework = $this->create_a_coursework();
+        $coursework->update_attribute('deadline', strtotime('+1 hours'));
+        $instance = $DB->get_record('enrol', ['courseid' => $this->course->id, 'enrol' => 'manual'], '*', MUST_EXIST);
+        $plugin = enrol_get_plugin('manual');
+        $plugin->update_user_enrol($instance, $this->otherstudent->id, ENROL_USER_SUSPENDED);
+        // Now run the cron and redirect emails.
+        $sink = $this->redirectEmails();
+        \mod_coursework\cron::run();
+        $this->runAdhocTasks(\mod_coursework\task\mail_task::class);
+        $messages = $sink->get_messages();
+        $this->assertEquals(1, count($messages));
+    }
+
     /**
      * Test sending submission notifications from adhoc tasks.
      */
