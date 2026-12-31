@@ -68,7 +68,7 @@ $capabilities = [
     'mod/coursework:view' => [
         'captype' => 'read',
         'contextlevel' => CONTEXT_MODULE,
-        'legacy' => [
+        'archetypes' => [
             'guest' => CAP_ALLOW,
             'student' => CAP_ALLOW,
             'teacher' => CAP_ALLOW,
@@ -82,7 +82,7 @@ $capabilities = [
         'riskbitmask' => RISK_SPAM,
         'captype' => 'read',
         'contextlevel' => CONTEXT_MODULE,
-        'legacy' => [
+        'archetypes' => [
             'student' => CAP_ALLOW,
         ],
     ],
@@ -91,7 +91,7 @@ $capabilities = [
         'riskbitmask' => RISK_SPAM,
         'captype' => 'write',
         'contextlevel' => CONTEXT_MODULE,
-        'legacy' => [
+        'archetypes' => [
             'manager' => CAP_ALLOW,
         ],
     ],
@@ -101,7 +101,7 @@ $capabilities = [
         'riskbitmask' => RISK_PERSONAL | RISK_SPAM,
         'captype' => 'read',
         'contextlevel' => CONTEXT_MODULE,
-        'legacy' => [
+        'archetypes' => [
             'teacher' => CAP_ALLOW,
             'editingteacher' => CAP_ALLOW,
             'manager' => CAP_ALLOW,
@@ -112,7 +112,7 @@ $capabilities = [
         'riskbitmask' => RISK_PERSONAL | RISK_SPAM,
         'captype' => 'write',
         'contextlevel' => CONTEXT_MODULE,
-        'legacy' => [
+        'archetypes' => [
             'manager' => CAP_ALLOW,
         ],
     ],
@@ -121,7 +121,7 @@ $capabilities = [
         'riskbitmask' => RISK_PERSONAL | RISK_SPAM,
         'captype' => 'write',
         'contextlevel' => CONTEXT_MODULE,
-        'legacy' => [
+        'archetypes' => [
             'manager' => CAP_ALLOW,
         ],
     ],
@@ -130,7 +130,7 @@ $capabilities = [
         'riskbitmask' => RISK_PERSONAL | RISK_SPAM,
         'captype' => 'write',
         'contextlevel' => CONTEXT_MODULE,
-        'legacy' => [
+        'archetypes' => [
             'manager' => CAP_ALLOW,
         ],
     ],
@@ -139,7 +139,7 @@ $capabilities = [
         'riskbitmask' => RISK_PERSONAL | RISK_SPAM,
         'captype' => 'write',
         'contextlevel' => CONTEXT_MODULE,
-        'legacy' => [
+        'archetypes' => [
             'manager' => CAP_ALLOW,
         ],
     ],
@@ -148,7 +148,7 @@ $capabilities = [
         'riskbitmask' => RISK_PERSONAL,
         'captype' => 'read',
         'contextlevel' => CONTEXT_MODULE,
-        'legacy' => [
+        'archetypes' => [
             'manager' => CAP_ALLOW,
         ],
     ],
@@ -157,7 +157,7 @@ $capabilities = [
         'riskbitmask' => RISK_MANAGETRUST,
         'captype' => 'write',
         'contextlevel' => CONTEXT_MODULE,
-        'legacy' => [
+        'archetypes' => [
             'manager' => CAP_ALLOW,
         ],
     ],
@@ -166,7 +166,7 @@ $capabilities = [
         'riskbitmask' => RISK_MANAGETRUST,
         'captype' => 'write',
         'contextlevel' => CONTEXT_MODULE,
-        'legacy' => [
+        'archetypes' => [
             'manager' => CAP_ALLOW,
         ],
     ],
@@ -175,7 +175,7 @@ $capabilities = [
         'riskbitmask' => RISK_MANAGETRUST | RISK_PERSONAL,
         'captype' => 'read',
         'contextlevel' => CONTEXT_MODULE,
-        'legacy' => [
+        'archetypes' => [
             'manager' => CAP_ALLOW,
         ],
     ],
@@ -184,7 +184,7 @@ $capabilities = [
         'riskbitmask' => RISK_MANAGETRUST | RISK_PERSONAL | RISK_DATALOSS,
         'captype' => 'write',
         'contextlevel' => CONTEXT_MODULE,
-        'legacy' => [
+        'archetypes' => [
             'manager' => CAP_ALLOW,
         ],
     ],
@@ -193,7 +193,7 @@ $capabilities = [
         'riskbitmask' => RISK_MANAGETRUST,
         'captype' => 'write',
         'contextlevel' => CONTEXT_MODULE,
-        'legacy' => [
+        'archetypes' => [
             'manager' => CAP_ALLOW,
         ],
     ],
@@ -202,7 +202,7 @@ $capabilities = [
         'riskbitmask' => RISK_MANAGETRUST,
         'captype' => 'write',
         'contextlevel' => CONTEXT_MODULE,
-        'legacy' => [
+        'archetypes' => [
             'manager' => CAP_ALLOW,
         ],
     ],
@@ -211,7 +211,7 @@ $capabilities = [
         'riskbitmask' => RISK_MANAGETRUST | RISK_PERSONAL,
         'captype' => 'read',
         'contextlevel' => CONTEXT_MODULE,
-        'legacy' => [
+        'archetypes' => [
             'manager' => CAP_ALLOW,
             'teacher' => CAP_ALLOW,
             'editingteacher' => CAP_ALLOW,
@@ -225,7 +225,7 @@ $capabilities = [
         'riskbitmask' => RISK_MANAGETRUST | RISK_PERSONAL,
         'captype' => 'write',
         'contextlevel' => CONTEXT_MODULE,
-        'legacy' => [
+        'archetypes' => [
             'manager' => CAP_ALLOW,
             'teacher' => CAP_ALLOW,
             'editingteacher' => CAP_ALLOW,
@@ -235,7 +235,7 @@ $capabilities = [
         'riskbitmask' => RISK_MANAGETRUST | RISK_PERSONAL,
         'captype' => 'write',
         'contextlevel' => CONTEXT_MODULE,
-        'legacy' => [
+        'archetypes' => [
             'manager' => CAP_ALLOW,
         ],
     ],
@@ -244,7 +244,7 @@ $capabilities = [
         'riskbitmask' => RISK_PERSONAL | RISK_SPAM,
         'captype' => 'write',
         'contextlevel' => CONTEXT_MODULE,
-        'legacy' => [
+        'archetypes' => [
             'manager' => CAP_ALLOW,
         ],
     ],
@@ -253,7 +253,7 @@ $capabilities = [
         'riskbitmask' => RISK_PERSONAL | RISK_SPAM,
         'captype' => 'write',
         'contextlevel' => CONTEXT_MODULE,
-        'legacy' => [
+        'archetypes' => [
             'manager' => CAP_ALLOW,
         ],
     ],
@@ -262,7 +262,7 @@ $capabilities = [
         'riskbitmask' => RISK_PERSONAL | RISK_SPAM,
         'captype' => 'write',
         'contextlevel' => CONTEXT_MODULE,
-        'legacy' => [
+        'archetypes' => [
             'manager' => CAP_ALLOW,
         ],
     ],
@@ -271,7 +271,7 @@ $capabilities = [
         'riskbitmask' => RISK_PERSONAL | RISK_SPAM,
         'captype' => 'write',
         'contextlevel' => CONTEXT_MODULE,
-        'legacy' => [
+        'archetypes' => [
             'manager' => CAP_ALLOW,
         ],
     ],
@@ -280,7 +280,7 @@ $capabilities = [
         'riskbitmask' => RISK_PERSONAL | RISK_SPAM,
         'captype' => 'write',
         'contextlevel' => CONTEXT_MODULE,
-        'legacy' => [
+        'archetypes' => [
             'manager' => CAP_ALLOW,
         ],
     ],
@@ -289,7 +289,7 @@ $capabilities = [
         'riskbitmask' => RISK_PERSONAL | RISK_SPAM,
         'captype' => 'write',
         'contextlevel' => CONTEXT_MODULE,
-        'legacy' => [
+        'archetypes' => [
             'manager' => CAP_ALLOW,
             'teacher' => CAP_ALLOW,
             'editingteacher' => CAP_ALLOW,
@@ -300,7 +300,7 @@ $capabilities = [
         'riskbitmask' => RISK_PERSONAL | RISK_SPAM,
         'captype' => 'write',
         'contextlevel' => CONTEXT_MODULE,
-        'legacy' => [
+        'archetypes' => [
             'manager' => CAP_ALLOW,
         ],
     ],
